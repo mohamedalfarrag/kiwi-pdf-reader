@@ -18,11 +18,11 @@ const CREAM = '#F7EFC8';
 const SIZES = [16, 24, 32, 48, 64, 128, 256];
 
 async function extractMark() {
-  // The SVG viewBox is 479.61 x 187.61; the kiwi book mark sits on the left.
+  // The SVG viewBox is 525.7 x 208.74; the kiwi book mark sits on the left.
   const scale = 8;
   const full = await sharp(logoSvg, { density: 72 * scale }).png().toBuffer();
   const meta = await sharp(full).metadata();
-  const markWidth = Math.round(meta.width * (200 / 479.61));
+  const markWidth = Math.round(meta.width * (206 / 525.7));
   const region = await sharp(full)
     .extract({ left: 0, top: 0, width: markWidth, height: meta.height })
     .png()
