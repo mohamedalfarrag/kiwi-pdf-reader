@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KIWI PDF Reader: قارئ PDF مجاني بالعربية والإنجليزية</title>
+  <meta name="description" content="KIWI قارئ PDF مجاني ومفتوح المصدر لويندوز، بواجهة عربية وإنجليزية، مع التظليل والملاحظات المحفوظة داخل الملف.">
+  <meta name="theme-color" content="#F7EFC8">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta property="og:title" content="KIWI PDF Reader">
+  <meta property="og:description" content="A free, open-source PDF reader for Windows in Arabic and English, with highlights and notes saved inside the PDF.">
+  <meta property="og:image" content="https://mohamedalfarrag.github.io/kiwi-pdf-reader/assets/img/social.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="#top" aria-label="KIWI PDF Reader"><img src="assets/img/kiwi-logo.svg" alt="KIWI PDF Reader" width="150" height="60"></a>
+      <nav class="nav" aria-label="Main">
+        <a href="#features" data-t="navFeatures">المزايا</a>
+        <a href="#editions" data-t="navEditions">النسخ</a>
+        <a href="#install" data-t="navInstall">التثبيت</a>
+        <a href="https://github.com/mohamedalfarrag/kiwi-pdf-reader" rel="noopener">GitHub</a>
+      </nav>
+      <button class="lang" id="lang" type="button" aria-label="Switch language">English</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-text">
+          <p class="eyebrow" data-t="eyebrow">مجاني ومفتوح المصدر · لويندوز</p>
+          <h1 data-t="heroTitle">اقرأ وذاكر ملفات PDF بالعربية والإنجليزية</h1>
+          <p class="lead" data-t="heroLead">KIWI قارئ PDF خفيف وبسيط، يفهم العربية من اليمين لليسار. ظلّل النص واكتب ملاحظاتك، وتُحفظ داخل الملف نفسه فتراها في أي برنامج PDF آخر.</p>
+          <div class="cta">
+            <a class="btn btn-primary" href="https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/download/study-v1.0.0/KIWI-Study-Setup-1.0.0.exe">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-t="ctaDownload">حمّل KIWI المذاكرة 1.0</span>
+            </a>
+            <a class="btn btn-ghost" href="#editions" data-t="ctaEditions">قارن بين النسخ</a>
+          </div>
+          <p class="fine" data-t="ctaFine">ويندوز 10 و11 · 64 بت · بدون حساب أو اشتراك</p>
+        </div>
+        <figure class="shot">
+          <img id="shot" src="assets/img/study-ar.webp" width="1600" height="969" alt="KIWI المذاكرة: نص مظلّل وقائمة الملاحظات في الشريط الجانبي">
+        </figure>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <div class="wrap">
+        <h2 data-t="featTitle">كل ما تحتاجه للقراءة والمذاكرة</h2>
+        <p class="sub" data-t="featSub">مصمّم لمن يقرأ الكتب والمستندات الطويلة كل يوم، وللطلاب الذين يراجعون دروسهم.</p>
+        <div class="grid">
+          <article class="card">
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg></span>
+            <h3 data-t="f1t">تظليل وملاحظات</h3>
+            <p data-t="f1d">ظلّل بأربعة ألوان، وأضف ملاحظة على النص أو في أي موضع من الصفحة. كل الملاحظات مرقّمة في قائمة جانبية.</p>
+          </article>
+          <article class="card">
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5" /></svg></span>
+            <h3 data-t="f2t">محفوظة داخل الملف</h3>
+            <p data-t="f2d">يحفظ KIWI التظليل والملاحظات بصيغة التعليقات القياسية، فتظهر أيضاً في Acrobat و Edge و Chrome.</p>
+          </article>
+          <article class="card">
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h16" /></svg></span>
+            <h3 data-t="f3t">عربي أصيل</h3>
+            <p data-t="f3d">واجهة عربية من اليمين لليسار وأخرى إنجليزية، وتحديد النص العربي ونسخه بدقة، وعرض الكتب العربية بصفحتين من اليمين.</p>
+          </article>
+          <article class="card">
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6c3-1.5 6-1.5 9 0v13c-3-1.5-6-1.5-9 0zM12 6c3-1.5 6-1.5 9 0v13c-3-1.5-6-1.5-9 0z" /></svg></span>
+            <h3 data-t="f4t">قراءة مريحة</h3>
+            <p data-t="f4d">عرض صفحتين مثل الكتاب، ووضع القراءة بملء الشاشة، ولون ورق كريمي أو ليلي، ومظهر فاتح أو داكن.</p>
+          </article>
+          <article class="card">
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h6v14H4zM13 5h7M13 10h7M13 15h5" /></svg></span>
+            <h3 data-t="f5t">تنقّل سريع</h3>
+            <p data-t="f5d">تبويبات لعدة ملفات، والفهرس ومصغّرات الصفحات والعلامات المرجعية، ويفتح كل ملف من آخر صفحة قرأتها.</p>
+          </article>
+          <article class="card">
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" /></svg></span>
+            <h3 data-t="f6t">مجاني وخاص</h3>
+            <p data-t="f6d">مفتوح المصدر بترخيص MIT، يعمل دون إنترنت، بلا حساب ولا إعلانات، ولا يرسل ملفاتك إلى أي مكان.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="editions" id="editions">
+      <div class="wrap">
+        <h2 data-t="edTitle">اختر النسخة المناسبة لك</h2>
+        <p class="sub" data-t="edSub">كل نسخة كاملة ومستقلة ولها إصداراتها. المذاكرة هي النسخة الرئيسية، والقارئ والخفيفة أخفّ منها.</p>
+        <div class="eds">
+          <article class="ed">
+            <h3>KIWI <span data-t="eLite">الخفيفة</span> <small>1.0</small></h3>
+            <p data-t="eLiteFor">لفتح ملفات PDF وعرضها بأبسط شكل.</p>
+            <ul>
+              <li data-t="eLite1">العرض والتكبير والتنقل</li>
+              <li data-t="eLite2">اختصارات لوحة المفاتيح</li>
+              <li data-t="eAll">واجهة عربية وإنجليزية</li>
+            </ul>
+            <a class="btn btn-ghost" href="https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/lite-v1.0.0" data-t="get">التفاصيل والتحميل</a>
+          </article>
+          <article class="ed">
+            <h3>KIWI <span data-t="eReader">القارئ</span> <small>1.0</small></h3>
+            <p data-t="eReaderFor">لمن يقرأ الكتب والمستندات الطويلة يومياً.</p>
+            <ul>
+              <li data-t="eReader1">كل ما في الخفيفة</li>
+              <li data-t="eReader2">نسخ النص والروابط والتبويبات</li>
+              <li data-t="eReader3">عرض الكتاب ووضع القراءة والمظاهر</li>
+              <li data-t="eReader4">الفهرس والمصغّرات والعلامات</li>
+            </ul>
+            <a class="btn btn-ghost" href="https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/reader-v1.0.0" data-t="get">التفاصيل والتحميل</a>
+          </article>
+          <article class="ed ed-main">
+            <span class="badge" data-t="main">الرئيسية</span>
+            <h3>KIWI <span data-t="eStudy">المذاكرة</span> <small>1.0</small></h3>
+            <p data-t="eStudyFor">للطلاب ولكل من يراجع المستندات.</p>
+            <ul>
+              <li data-t="eStudy1">كل ما في القارئ</li>
+              <li data-t="eStudy2">التظليل بأربعة ألوان</li>
+              <li data-t="eStudy3">الملاحظات اللاصقة وعلى النص</li>
+              <li data-t="eStudy4">حفظها داخل ملف PDF</li>
+            </ul>
+            <a class="btn btn-primary" href="https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/study-v1.0.0" data-t="get">التفاصيل والتحميل</a>
+          </article>
+        </div>
+        <p class="more"><a href="https://github.com/mohamedalfarrag/kiwi-pdf-reader/blob/main/docs/VERSIONS.md" data-t="compare">المقارنة الكاملة بين النسخ</a></p>
+      </div>
+    </section>
+
+    <section class="install" id="install">
+      <div class="wrap install-grid">
+        <div>
+          <h2 data-t="inTitle">التثبيت في دقيقة</h2>
+          <ol class="steps">
+            <li><strong data-t="in1t">حمّل المثبّت</strong><span data-t="in1d">اختر النسخة التي تناسبك وحمّل ملف ‎.exe الخاص بها.</span></li>
+            <li><strong data-t="in2t">شغّله</strong><span data-t="in2d">المثبّت غير موقّع رقمياً بعد، فإن ظهر تحذير SmartScreen اضغط More info ثم Run anyway.</span></li>
+            <li><strong data-t="in3t">افتح ملفاتك</strong><span data-t="in3d">يسألك KIWI أول مرة إن كنت تريده برنامجك الافتراضي لملفات PDF، ولا يغيّر ذلك دون موافقتك.</span></li>
+          </ol>
+        </div>
+        <div class="oss">
+          <img src="assets/img/apple-touch-icon.png" alt="" width="72" height="72">
+          <h3 data-t="ossTitle">مفتوح المصدر</h3>
+          <p data-t="ossText">كود KIWI متاح للجميع على GitHub. يمكنك قراءته، واقتراح التحسينات، والإبلاغ عن المشكلات.</p>
+          <a class="btn btn-ghost" href="https://github.com/mohamedalfarrag/kiwi-pdf-reader" data-t="ossBtn">الكود على GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <img src="assets/img/kiwi-logo.svg" alt="KIWI PDF Reader" width="110" height="44">
+      <p><span data-t="made">تطوير محمد فراج</span> · <a href="https://github.com/mohamedalfarrag/kiwi-pdf-reader/blob/main/LICENSE" data-t="license">ترخيص MIT</a></p>
+    </div>
+  </footer>
+
+  <script src="assets/site.js"></script>
+</body>
+</html>
