@@ -316,6 +316,21 @@ html[lang="ar"] .dialog h2 { font-weight: 700; }
 html[lang="ar"] .dialog-note { font-size: 14.5px; }
 .link-url { word-break: break-all; text-align: left; user-select: text; font-family: 'Poppins', 'Segoe UI', sans-serif; }
 .dialog-mark { width: 56px; height: 56px; display: block; margin-bottom: 12px; }
+.about-dev {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 4px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--kiwi-cream);
+  text-align: center;
+}
+.about-dev-label, .about-dev-role { color: var(--text-muted); font-size: 13px; }
+.about-dev strong { font-size: 17px; color: var(--kiwi-brown-dark); }
+.about-dev a { color: var(--kiwi-green-deep); font-weight: 500; }
+#dialog-about .dialog-actions { justify-content: center; }
 .about-logo { width: 260px; display: block; margin: 0 auto 16px; }
 #dialog-about p { text-align: center; }
 .dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }

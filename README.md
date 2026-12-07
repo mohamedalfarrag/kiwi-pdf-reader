@@ -46,6 +46,22 @@
 | Switch language | `Ctrl+Shift+L` |
 | Show shortcuts | `F1` |
 
+## Known limitations of version 1.0
+
+This first version focuses on viewing. It does **not** yet support:
+
+- selecting and copying text,
+- clicking links inside a PDF (internal or web links),
+- highlighting, annotating, filling forms or editing,
+- remembering the last page you were reading, dark mode, or book-reading features.
+
+Text copying and clickable links are planned for the next update (1.1). See the [Roadmap](#roadmap).
+
+## Roadmap
+
+- **1.1** — select and copy text, clickable internal and web links.
+- **Next** — highlighting, reopening at the last page you read, book-reading features, and light/dark themes in KIWI colours.
+
 ## Install (users)
 
 1. Go to the [Releases](../../releases) page.
@@ -158,6 +174,10 @@ See [docs/RELEASING.md](docs/RELEASING.md). In short: bump the version in `packa
 ## Contributing
 
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Author
+
+KIWI PDF Reader is created and maintained by **Mohamed Farrag** ([@mohamedalfarrag](https://github.com/mohamedalfarrag)), lead developer.
 
 ## License
 
