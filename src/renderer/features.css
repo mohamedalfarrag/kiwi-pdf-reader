@@ -381,7 +381,7 @@ body.reading .tabbar { display: none; }
 .toolbar .brand .menu { inset-inline-end: auto; inset-inline-start: 0; }
 .toolbar .brand .brand-name { margin-inline-end: 4px; }
 .toolbar { grid-template-columns: minmax(max-content, 1fr) auto auto 1fr; }
-@media (max-width: 1180px) {
+@media (max-width: 1320px) {
   .brand-name, #btn-open span { display: none; }
   .toolbar { gap: 10px; }
 }
@@ -398,6 +398,12 @@ body.reading .tabbar { display: none; }
   flex: none;
 }
 .icon-hl-line { stroke: var(--kiwi-green); stroke-width: 3; }
+/* Highlight and note buttons show their name, so they are easy to find. */
+.btn-icon.btn-labeled { width: auto; padding: 0 12px; gap: 6px; }
+@media (max-width: 1120px) {
+  .btn-icon.btn-labeled { width: 36px; padding: 0; }
+  .btn-labeled span { display: none; }
+}
 
 /* The whole layer is multiplied over the page, like a highlighter pen, so
    the printed text stays dark and readable. */
@@ -434,28 +440,40 @@ html[data-tone="night"] .hlLayer { mix-blend-mode: normal; opacity: .38; }
   cursor: pointer;
   transform: translate(0, -2px);
 }
-.note-icon::before,
-.note-icon::after {
-  content: '';
-  position: absolute;
-  inset-inline: 6px;
-  height: 2px;
-  border-radius: 1px;
-  background: rgba(90, 60, 30, .6);
+.note-icon {
+  display: grid;
+  place-items: center;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: #4A3520;
+  transition: transform .15s ease, box-shadow .15s ease;
 }
-.note-icon::before { top: 8px; }
-.note-icon::after { top: 14px; inset-inline-end: 10px; }
 .note-icon:hover { transform: translate(0, -2px) scale(1.1); }
+/* The note being edited: bigger, with a green ring and a short pulse. */
+.note-icon.is-active {
+  z-index: 1;
+  transform: translate(0, -2px) scale(1.45);
+  border-color: var(--kiwi-green-deep);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--kiwi-green-dark), 0 4px 14px rgba(60, 40, 20, .35);
+  animation: kiwi-note-pulse 1s ease-out 2;
+}
+.note-icon.note-mark.is-active { transform: translate(-30%, -60%) scale(1.5); }
+@keyframes kiwi-note-pulse {
+  0% { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--kiwi-green-dark), 0 0 0 6px rgba(130, 164, 64, .6); }
+  100% { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--kiwi-green-dark), 0 0 0 22px rgba(130, 164, 64, 0); }
+}
+.hlLayer .hl.is-active { outline: 2px solid #5E7A2A; outline-offset: 2px; }
 .note-icon:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* The small mark after a highlight that has a note. */
+/* The small numbered mark after a highlight that has a note. */
 .note-icon.note-mark {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
+  font-size: 11px;
   transform: translate(-30%, -60%);
 }
-.note-icon.note-mark::before,
-.note-icon.note-mark::after { display: none; }
 .note-icon.note-mark:hover { transform: translate(-30%, -60%) scale(1.15); }
 
 body.note-mode .page,
@@ -559,6 +577,18 @@ body.note-mode .page .textLayer span { cursor: copy; }
   cursor: pointer;
 }
 .notes-list button:hover { background: var(--hover); }
-.notes-page { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.notes-page { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.notes-number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--note-color);
+  border: 1px solid rgba(90, 60, 30, .4);
+  color: #4A3520;
+  font-weight: 700;
+}
+.notes-list button.is-active { border-color: var(--kiwi-green-dark); box-shadow: 0 0 0 2px var(--kiwi-green-dark); background: var(--surface-2); }
 .notes-quote { font-size: 13px; color: var(--text-muted); unicode-bidi: plaintext; }
 .notes-text { font-size: 14px; white-space: pre-wrap; unicode-bidi: plaintext; }

@@ -23,6 +23,7 @@ let ctx = null; // { state, el, $, goToPage, showToast, openDialog, onChange }
 let lastColor = 'yellow';
 let noteMode = false;
 let popover = null; // { annot, view }
+let activeId = null; // the highlight or note being edited, drawn larger
 
 export function newAnnotState() {
   return { list: [], importedIds: [], managed: new Set(), dirty: false, scanned: false };
@@ -125,11 +126,17 @@ function notePoint(view, rect) {
   return { left: (x / vp.width) * 100, top: (y / vp.height) * 100 };
 }
 
+// Highlights and notes of one page, top to bottom, numbered from 1. The
+// same numbers appear on the page and in the notes list.
+function pageItems(pageNumber) {
+  return ctx.state.annots.list.filter((a) => a.page === pageNumber).sort((a, b) => topOf(b) - topOf(a));
+}
+
 // Draw the highlights (under the text) and note icons (above it) of a page.
 export function renderPageAnnots(view) {
   const { state } = ctx;
   if (!view.canvas) return;
-  const items = state.annots.list.filter((a) => a.page === Number(view.el.dataset.page));
+  const items = pageItems(Number(view.el.dataset.page));
   view.hlLayer?.remove();
   view.noteLayer?.remove();
   view.hlLayer = null;
@@ -140,12 +147,14 @@ export function renderPageAnnots(view) {
   hl.className = 'hlLayer';
   const notes = document.createElement('div');
   notes.className = 'noteLayer';
-  for (const a of items) {
+  items.forEach((a, index) => {
+    const number = index + 1;
+    const active = a.id === activeId;
     if (a.type === 'highlight') {
       for (const q of a.quads) {
         const b = quadBox(view, q);
         const d = document.createElement('div');
-        d.className = 'hl';
+        d.className = active ? 'hl is-active' : 'hl';
         d.dataset.id = a.id;
         Object.assign(d.style, { left: `${b.left}%`, top: `${b.top}%`, width: `${b.width}%`, height: `${b.height}%`, background: css(a.color) });
         hl.append(d);
@@ -153,31 +162,33 @@ export function renderPageAnnots(view) {
       if (a.contents) {
         // A small mark at the end of the highlight shows it has a note.
         const last = quadBox(view, a.quads[a.quads.length - 1]);
-        const m = noteButton(a, view);
+        const m = noteButton(a, view, number);
         m.classList.add('note-mark');
         Object.assign(m.style, { left: `${last.left + last.width}%`, top: `${last.top}%` });
         notes.append(m);
       }
     } else {
       const p = notePoint(view, a.rect);
-      const n = noteButton(a, view);
+      const n = noteButton(a, view, number);
       Object.assign(n.style, { left: `${p.left}%`, top: `${p.top}%` });
       notes.append(n);
     }
-  }
+  });
   view.canvas.after(hl);
   view.el.append(notes);
   view.hlLayer = hl;
   view.noteLayer = notes;
 }
 
-function noteButton(a, view) {
+function noteButton(a, view, number) {
   const n = document.createElement('button');
-  n.className = 'note-icon';
+  n.className = a.id === activeId ? 'note-icon is-active' : 'note-icon';
   n.dataset.id = a.id;
+  n.textContent = String(number);
   n.style.setProperty('--note-color', css(a.color));
-  n.title = a.contents || t('noteN');
-  n.setAttribute('aria-label', a.contents ? `${t('noteN')}: ${a.contents}` : t('noteN'));
+  const label = t('noteNumber', { n: number });
+  n.title = a.contents ? `${label}: ${a.contents}` : label;
+  n.setAttribute('aria-label', n.title);
   n.addEventListener('click', (e) => {
     e.stopPropagation();
     openPopover(a, view, n.getBoundingClientRect());
@@ -296,6 +307,21 @@ export function setNoteMode(on) {
   if (noteMode) ctx.showToast(t('noteModeHint'), 4000);
 }
 
+// The note button and the N key: with text selected, highlight it and
+// write a note on it; otherwise wait for a click on the page.
+export function noteAction() {
+  if (noteMode) return setNoteMode(false);
+  if (hasPageSelection()) return highlightSelection(lastColor, true);
+  setNoteMode(true);
+}
+
+function hasPageSelection() {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount || !sel.toString().trim()) return false;
+  const node = sel.getRangeAt(0).commonAncestorContainer;
+  return Boolean((node.nodeType === 1 ? node : node.parentElement)?.closest('.pages'));
+}
+
 export function isNoteMode() {
   return noteMode;
 }
@@ -345,7 +371,9 @@ function onPageClick(e) {
 function openPopover(item, view, anchor, focusText = false) {
   hideSelectionBar();
   const pop = ctx.$('annot-pop');
+  const previous = popover?.item;
   popover = { item, view };
+  setActive(item, previous);
   ctx.$('annot-quote').textContent = item.text || '';
   ctx.$('annot-quote').hidden = !item.text;
   const text = ctx.$('annot-text');
@@ -363,8 +391,40 @@ export function closePopover() {
   pop.hidden = true;
   const p = popover;
   popover = null;
+  setActive(null, p?.item);
   // An empty new note is removed when the editor closes.
   if (p && p.item.type === 'note' && !p.item.contents.trim()) deleteItem(p.item);
+}
+
+// Draw one highlight or note as the selected one (and the previous one as normal).
+function setActive(item, previous) {
+  activeId = item ? item.id : null;
+  if (previous && previous !== item) refreshPage(previous.page);
+  if (item) refreshPage(item.page);
+  document.querySelectorAll('.notes-list button').forEach((b) => b.classList.toggle('is-active', b.dataset.id === activeId));
+}
+
+// From the notes list: scroll to the exact place on the page, then open it.
+async function focusItem(item) {
+  const { state, el } = ctx;
+  const view = state.views[item.page - 1];
+  if (!view) return;
+  ctx.goToPage(item.page);
+  const vp = view.page.getViewport({ scale: 1 });
+  const [, y] = item.type === 'note' ? vp.convertToViewportPoint(item.rect[0], item.rect[3]) : vp.convertToViewportPoint(item.quads[0][0], item.quads[0][1]);
+  const pageRect = view.el.getBoundingClientRect();
+  const boxRect = el.container.getBoundingClientRect();
+  el.container.scrollTop += pageRect.top - boxRect.top + (y / vp.height) * pageRect.height - el.container.clientHeight / 3;
+  // Wait for the page to be drawn, then open the editor on it.
+  const selector = item.type === 'note' ? `.note-icon[data-id="${item.id}"]` : `.hl[data-id="${item.id}"]`;
+  for (let i = 0; i < 40; i++) {
+    const target = view.el.querySelector(selector);
+    if (target) {
+      openPopover(item, view, target.getBoundingClientRect());
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
 }
 
 function deleteItem(item) {
@@ -421,7 +481,8 @@ export async function renderNotesList(panel, emptyNote) {
   const doc = state.doc;
   await scanAll();
   if (state.doc !== doc || state.prefs.sidebarTab !== 'notes') return;
-  const items = [...state.annots.list].sort((a, b) => a.page - b.page || topOf(b) - topOf(a));
+  const pages = [...new Set(state.annots.list.map((a) => a.page))].sort((a, b) => a - b);
+  const items = pages.flatMap((p) => pageItems(p).map((a, i) => ({ a, number: i + 1 })));
   panel.replaceChildren();
   if (!items.length) {
     panel.append(emptyNote(t('noNotes')));
@@ -429,13 +490,18 @@ export async function renderNotesList(panel, emptyNote) {
   }
   const ul = document.createElement('ul');
   ul.className = 'notes-list';
-  for (const a of items) {
+  for (const { a, number } of items) {
     const li = document.createElement('li');
     const b = document.createElement('button');
+    b.dataset.id = a.id;
+    if (a.id === activeId) b.classList.add('is-active');
     b.style.setProperty('--note-color', css(a.color));
     const head = document.createElement('span');
     head.className = 'notes-page';
-    head.textContent = `${t('pageN', { page: a.page })} · ${a.type === 'note' ? t('noteN') : t('highlight')}`;
+    const badge = document.createElement('span');
+    badge.className = 'notes-number';
+    badge.textContent = String(number);
+    head.append(badge, `${t('pageN', { page: a.page })} · ${a.type === 'note' ? t('noteN') : t('highlight')}`);
     b.append(head);
     if (a.text) {
       const q = document.createElement('span');
@@ -449,7 +515,7 @@ export async function renderNotesList(panel, emptyNote) {
       c.textContent = a.contents;
       b.append(c);
     }
-    b.addEventListener('click', () => ctx.goToPage(a.page));
+    b.addEventListener('click', () => focusItem(a));
     li.append(b);
     ul.append(li);
   }

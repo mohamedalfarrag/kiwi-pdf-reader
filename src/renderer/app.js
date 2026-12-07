@@ -1546,7 +1546,8 @@ function bindEvents() {
   // Keep the text selection when the button is pressed.
   $('btn-highlight').addEventListener('mousedown', (e) => e.preventDefault());
   $('btn-highlight').addEventListener('click', () => study.highlightSelection());
-  $('btn-note').addEventListener('click', () => study.setNoteMode(!study.isNoteMode()));
+  $('btn-note').addEventListener('mousedown', (e) => e.preventDefault());
+  $('btn-note').addEventListener('click', () => study.noteAction());
   $('menu-shortcuts').addEventListener('click', () => openDialog('dialog-shortcuts'));
   $('menu-about').addEventListener('click', () => openDialog('dialog-about'));
 
@@ -1712,7 +1713,7 @@ function onKeyDown(e) {
   if (e.key === 'F1' || (e.key === '?' && !typing)) return handled(), openDialog('dialog-shortcuts');
   if (typing || !hasDoc) return;
   if (!e.altKey && e.code === 'KeyH') return handled(), study.highlightSelection();
-  if (!e.altKey && e.code === 'KeyN') return handled(), study.setNoteMode(!study.isNoteMode());
+  if (!e.altKey && e.code === 'KeyN') return handled(), study.noteAction();
 
   switch (e.key) {
     case 'PageDown':
