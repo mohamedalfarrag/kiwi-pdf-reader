@@ -55,6 +55,10 @@ export const STRINGS = {
     developerRole: 'Lead developer',
     projectPage: 'Project page on GitHub',
     version: 'Version {version}',
+    versionEdition: 'Version {version} · {edition} edition',
+    edition_lite: 'Lite',
+    edition_reader: 'Reader',
+    edition_study: 'Study',
 
     scGroupFile: 'File',
     scGroupNav: 'Navigation',
@@ -172,6 +176,10 @@ export const STRINGS = {
     developerRole: 'المطوّر الأساسي',
     projectPage: 'صفحة المشروع على GitHub',
     version: 'الإصدار {version}',
+    versionEdition: 'الإصدار {version} · نسخة {edition}',
+    edition_lite: 'الخفيفة',
+    edition_reader: 'القارئ',
+    edition_study: 'المذاكرة',
 
     scGroupFile: 'الملف',
     scGroupNav: 'التنقل',

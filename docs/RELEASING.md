@@ -80,3 +80,13 @@ The installer is not signed, so Windows SmartScreen warns people the first time 
    ```
 
 electron-builder then signs `KIWI.exe`, the installer and the uninstaller automatically. Never commit a certificate to the repository.
+
+## Editions and maintenance branches
+
+Each minor version is a standalone edition (see [VERSIONS.md](VERSIONS.md)), so older editions stay downloadable and can still get fixes:
+
+- `main` holds the newest edition.
+- `release/1.0`, `release/1.1`, … each hold one edition. Create the branch from the edition's tag when the next edition is released, for example `git branch release/1.1 v1.1.0`.
+- To fix an older edition, commit the fix on its branch (cherry-pick it from `main` if it is already there), bump the patch version (`1.0.1`) and push a tag `v1.0.1` from that branch. The release workflow builds it like any other release.
+- Each edition sets `kiwiEdition` in `package.json` (`lite`, `reader`, `study`), which the About window shows next to the version. When a patch for an older edition is published after a newer edition, edit the release on GitHub so the newest edition stays marked **Latest**.
+- Update the table in [VERSIONS.md](VERSIONS.md) and both READMEs when a new edition is added.

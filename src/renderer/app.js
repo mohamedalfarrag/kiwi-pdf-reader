@@ -58,6 +58,7 @@ const state = {
   current: 1,
   rendered: new Set(),
   version: '',
+  edition: '',
   filePath: '',
   viewMode: 'continuous', // continuous | single | spread
   rtlBook: false, // spread pages read right to left (Arabic books)
@@ -1032,7 +1033,11 @@ function applyLanguage(lang) {
   updateControls();
   renderRecent(state.recent);
   renderSidebar();
-  if (state.version) $('about-version').textContent = t('version', { version: state.version });
+  if (state.version) {
+    $('about-version').textContent = state.edition
+      ? t('versionEdition', { version: state.version, edition: t(`edition_${state.edition}`) })
+      : t('version', { version: state.version });
+  }
 }
 
 // ---------------------------------------------------------------- Dialogs
@@ -1415,6 +1420,7 @@ async function init() {
   bindEvents();
   const initial = await window.kiwi.getInitialState();
   state.version = initial.version;
+  state.edition = initial.edition;
   state.prefs = { ...state.prefs, ...(initial.prefs || {}) };
   state.viewMode = state.prefs.viewMode;
   state.recent = initial.recent || [];

@@ -133,6 +133,7 @@ ipcMain.handle('app:get-initial-state', () => {
     // once the person has answered.
     askDefaultApp: !settings.get('defaultAppPromptAnswered'),
     version: app.getVersion(),
+    edition: require('../../package.json').kiwiEdition || '',
     isPackaged: app.isPackaged,
     prefs: { ...DEFAULT_PREFS, ...(settings.get('prefs') || {}) },
     recent: recentFiles(),

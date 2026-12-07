@@ -11,7 +11,7 @@
 
 ![KIWI reading a PDF](docs/screenshots/reading-en.png)
 
-## Features
+## Features (1.1 Reader)
 
 - Open and read PDF files, including Arabic documents (powered by Mozilla's PDF.js).
 - Zoom in and out, fit to width, fit to page, or pick a zoom level.
@@ -19,6 +19,10 @@
 - Smooth mouse-wheel scrolling through all pages; Ctrl + wheel to zoom.
 - Select and copy text (mouse, `Ctrl+C`, `Ctrl+A`, or right-click > Copy), including Arabic.
 - Clickable links: links inside the document jump to their page; web links open in your browser after you confirm.
+- Reopens every file at the page where you stopped, with its zoom and view. Recent files are listed on the start screen.
+- Themes: Kiwi light, Kiwi dark (cream and green), classic dark (black and white), or follow Windows. Page colour: normal, warm cream, or night.
+- Book reading: two pages side by side like a printed book (with a right-to-left option for Arabic books), one page at a time, and a full-screen reading mode without the toolbar.
+- Sidebar with the table of contents, page thumbnails and your bookmarks.
 - Keyboard shortcuts for common actions (press **F1** in the app to see them all).
 - Interface in **English** and **Arabic**, with a proper left-to-right and right-to-left layout.
 - Open files from the Open button, by drag and drop, from Explorer's "Open with", or by double-click once KIWI is your default PDF app.
@@ -37,30 +41,30 @@
 | Next / previous page | `PageDown` / `PageUp`, `→` / `←` (mirrored in Arabic) |
 | First / last page | `Home` / `End` |
 | Go to page number | `Ctrl+G` |
+| Bookmark the current page | `Ctrl+D` |
 | Copy selected text | `Ctrl+C` |
 | Select all text on the shown pages | `Ctrl+A` |
 | Zoom in / out | `Ctrl++` / `Ctrl+-`, or `Ctrl` + mouse wheel |
 | Actual size (100%) | `Ctrl+0` |
 | Fit width / fit page | `Ctrl+1` / `Ctrl+2` |
+| Two pages / continuous | `Ctrl+3` |
+| Show or hide the sidebar | `F4` |
+| Reading mode (Esc to leave) | `F5` |
 | Full screen | `F11` |
 | Switch language | `Ctrl+Shift+L` |
 | Show shortcuts | `F1` |
 
-## Known limitations of version 1.0
+## Versions: choose the edition that suits you
 
-This first version focuses on viewing. It does **not** yet support:
+Each KIWI version is a complete, standalone edition for a different kind of reader, and every one stays available on the [Releases](../../releases) page. Pick the one that fits you; you do not have to take the newest.
 
-- selecting and copying text,
-- clicking links inside a PDF (internal or web links),
-- highlighting, annotating, filling forms or editing,
-- remembering the last page you were reading, dark mode, or book-reading features.
+| Edition | Best for | Highlights |
+| --- | --- | --- |
+| **1.0 Lite** | Opening and viewing PDFs as simply as possible | Viewing, zoom, page navigation, shortcuts, Arabic and English |
+| **1.1 Reader** | Reading books and long documents every day | Everything in Lite, plus copy text, clickable links, reopen at the last page, themes, two-page book view, reading mode, contents, thumbnails and bookmarks |
+| **1.2 Study** *(in progress)* | Studying and reviewing | Everything in Reader, plus highlights and notes saved inside the PDF |
 
-Text copying and clickable links are planned for the next update (1.1). See the [Roadmap](#roadmap).
-
-## Roadmap
-
-- **1.1** — select and copy text, clickable internal and web links.
-- **Next** — highlighting, reopening at the last page you read, book-reading features, and light/dark themes in KIWI colours.
+Full comparison: **[docs/VERSIONS.md](docs/VERSIONS.md)**.
 
 ## Install (users)
 
