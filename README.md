@@ -90,7 +90,7 @@ The installer is written to `dist\KIWI-PDF-Reader-Setup-<version>.exe`. `npm run
 
 ### Troubleshooting
 
-- **`npm start` says Electron failed to install:** newer npm versions can skip package install scripts. Run `node node_modules/electron/install.js` once, then `npm start` again.
+- **Electron download:** newer npm versions can skip package install scripts, so `npm start` downloads the Electron runtime itself the first time it runs (once, about 100 MB).
 - **The build fails with a code-signing error:** set `CSC_IDENTITY_AUTO_DISCOVERY=false` (PowerShell: `$env:CSC_IDENTITY_AUTO_DISCOVERY="false"`) before `npm run dist`.
 
 ### Other scripts

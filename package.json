@@ -12,7 +12,7 @@
     "url": "https://github.com/OWNER/kiwi-pdf-reader.git"
   },
   "scripts": {
-    "start": "electron .",
+    "start": "node node_modules/electron/install.js && electron .",
     "icons": "node scripts/make-icons.js",
     "fonts": "node scripts/copy-fonts.js",
     "pack": "electron-builder --win --dir",
