@@ -1,10 +1,11 @@
-# Publishes a GitHub release with the Windows installer attached whenever a
-# version tag such as v1.0.0 is pushed. See docs/RELEASING.md.
+# Publishes a GitHub release with the Windows installer attached whenever an
+# edition tag is pushed: lite-v1.0.0, reader-v1.0.0 or study-v1.0.0.
+# Each edition (Lite, Reader, Study) has its own version line. See docs/RELEASING.md.
 name: Release
 
 on:
   push:
-    tags: ["v*.*.*"]
+    tags: ["lite-v*.*.*", "reader-v*.*.*", "study-v*.*.*"]
 
 permissions:
   contents: write
@@ -22,14 +23,19 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Check that the tag matches package.json
+      - name: Check that the tag matches the edition and version in package.json
+        id: meta
         shell: bash
         run: |
-          PKG="v$(node -p "require('./package.json').version")"
-          if [ "$PKG" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $PKG"
+          EDITION="$(node -p "require('./package.json').kiwiEdition")"
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "$EDITION-v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json ($EDITION-v$VERSION)"
             exit 1
           fi
+          NAME="$(node -p "'$EDITION'[0].toUpperCase() + '$EDITION'.slice(1)")"
+          SHORT="${VERSION%.0}"
+          echo "title=KIWI $NAME $SHORT" >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
         run: npm ci
@@ -51,12 +57,16 @@ jobs:
           else
             NOTES_ARGS=(--generate-notes)
           fi
-          # A tag that was pushed again (for example after a history fix)
-          # refreshes the installer of the existing release.
+          # A tag that was pushed again refreshes the installer of the existing release.
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dist/*.exe --clobber
-            exit 0
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.exe \
+              --title "${{ steps.meta.outputs.title }}" \
+              "${NOTES_ARGS[@]}"
           fi
-          gh release create "$GITHUB_REF_NAME" dist/*.exe \
-            --title "KIWI PDF Reader $GITHUB_REF_NAME" \
-            "${NOTES_ARGS[@]}"
+          # The numbered releases (v1.0.0, v1.1.0) were renamed to Lite 1.0 and
+          # Reader 1.0. Remove their old release pages; the git tags stay.
+          for OLD in v1.0.0 v1.1.0; do
+            gh release delete "$OLD" --yes 2>/dev/null || true
+          done

@@ -1,6 +1,6 @@
-## KIWI PDF Reader 1.1 — Reader edition / نسخة القارئ
+## KIWI Reader 1.0 / KIWI القارئ 1.0
 
-KIWI 1.1 is a complete, standalone edition for people who read books and long documents every day. The lighter [1.0 Lite edition](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/v1.0.0) stays available for anyone who only needs a simple viewer. Compare all editions in [docs/VERSIONS.md](https://github.com/mohamedalfarrag/kiwi-pdf-reader/blob/main/docs/VERSIONS.md).
+KIWI Reader is a complete, standalone edition for people who read books and long documents every day. The lighter [KIWI Lite](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/lite-v1.0.0) stays available for anyone who only needs a simple viewer. Compare all editions in [docs/VERSIONS.md](https://github.com/mohamedalfarrag/kiwi-pdf-reader/blob/main/docs/VERSIONS.md).
 
 ### What this edition adds to Lite
 - **Tabs:** each file opens in its own tab next to the others (`Ctrl+Tab` to switch, `Ctrl+W` to close a tab). Closing the window with several tabs open asks first.
@@ -12,16 +12,16 @@ KIWI 1.1 is a complete, standalone edition for people who read books and long do
 - **Sidebar (`F4`):** table of contents, page thumbnails and bookmarks. Bookmark any page with `Ctrl+D`.
 
 ### Not in this edition
-Highlighting and notes saved inside the PDF are coming in the **1.2 Study edition**. Form filling and editing are not supported.
+Highlighting and notes saved inside the PDF are in [**KIWI Study**](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/study-v1.0.0). Form filling and editing are not supported.
 
 ### Install
-Download `KIWI-PDF-Reader-Setup-1.1.0.exe` below and run it. It replaces any installed KIWI edition and keeps your settings. The installer is not code-signed yet, so Windows SmartScreen may warn you: click **More info**, then **Run anyway**.
+Download `KIWI-Reader-Setup-1.0.0.exe` below and run it. It replaces any installed KIWI edition and keeps your settings. The installer is not code-signed yet, so Windows SmartScreen may warn you: click **More info**, then **Run anyway**.
 
 ---
 
 <div dir="rtl">
 
-KIWI 1.1 نسخة كاملة ومستقلة لمن يقرأ الكتب والمستندات الطويلة يومياً. وتبقى [نسخة 1.0 الخفيفة](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/v1.0.0) متاحة لمن يحتاج عارضاً بسيطاً فقط. قارن بين كل النسخ في [docs/VERSIONS.md](https://github.com/mohamedalfarrag/kiwi-pdf-reader/blob/main/docs/VERSIONS.md).
+KIWI القارئ نسخة كاملة ومستقلة لمن يقرأ الكتب والمستندات الطويلة يومياً. وتبقى [KIWI الخفيفة](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/lite-v1.0.0) متاحة لمن يحتاج عارضاً بسيطاً فقط. قارن بين كل النسخ في [docs/VERSIONS.md](https://github.com/mohamedalfarrag/kiwi-pdf-reader/blob/main/docs/VERSIONS.md).
 
 ### ما تضيفه هذه النسخة على الخفيفة
 - **التبويبات:** يُفتح كل ملف في تبويب خاص به بجانب الملفات الأخرى (Ctrl+Tab للتنقل، و Ctrl+W لإغلاق التبويب)، وعند إغلاق النافذة وفيها عدة تبويبات يسألك KIWI أولاً.
@@ -33,10 +33,10 @@ KIWI 1.1 نسخة كاملة ومستقلة لمن يقرأ الكتب والم�
 - **الشريط الجانبي (F4):** الفهرس، ومصغّرات الصفحات، والعلامات المرجعية. ضع علامة على أي صفحة بـ Ctrl+D.
 
 ### ما ليس في هذه النسخة
-التظليل والملاحظات المحفوظة داخل ملف PDF قادمة في **نسخة 1.2 المذاكرة**. تعبئة النماذج والتعديل غير مدعومة.
+التظليل والملاحظات المحفوظة داخل ملف PDF متاحة في [**KIWI المذاكرة**](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/study-v1.0.0). تعبئة النماذج والتعديل غير مدعومة.
 
 ### التثبيت
-نزّل الملف `KIWI-PDF-Reader-Setup-1.1.0.exe` من الأسفل وشغّله. سيستبدل أي نسخة KIWI مثبّتة ويحتفظ بإعداداتك. المثبّت غير موقّع رقمياً بعد، لذلك قد يظهر تحذير SmartScreen: اضغط **More info** ثم **Run anyway**.
+نزّل الملف `KIWI-Reader-Setup-1.0.0.exe` من الأسفل وشغّله. سيستبدل أي نسخة KIWI مثبّتة ويحتفظ بإعداداتك. المثبّت غير موقّع رقمياً بعد، لذلك قد يظهر تحذير SmartScreen: اضغط **More info** ثم **Run anyway**.
 
 </div>
 
