@@ -26,6 +26,18 @@ KIWI versions are not only updates. Each one is a **complete, standalone edition
 - Each edition has its own branch (`release/1.0`, `release/1.1`, …) so it can still get bug fixes such as 1.0.1 without new features being forced on it.
 - Bigger editions (2.0 and later) will be added to this table as they are planned.
 
+### Platforms
+
+The editions above are for **Windows**. KIWI is planned for more devices, each with the editions that make sense there:
+
+| Platform | Editions | Status |
+| --- | --- | --- |
+| Windows (PC and laptop) | Lite, Reader, Study | Available |
+| Android phone and tablet | Reader, Study | Planned |
+| Android TV | Reader (remote-control friendly) | Planned |
+
+Every platform keeps the same KIWI look, Arabic and English interface, and edition names, so a reader can pick the same edition on each device. Platform builds will be released with their own tags (for example `android-v1.0.0`) next to the Windows releases.
+
 ---
 
 <div dir="rtl">
@@ -57,5 +69,17 @@ KIWI versions are not only updates. Each one is a **complete, standalone edition
 - تثبيت نسخة يستبدل النسخة المثبّتة حالياً ويحتفظ بإعداداتك. للتبديل شغّل مثبّت النسخة التي تريدها.
 - لكل نسخة فرع خاص بها (`release/1.0` و `release/1.1` …) حتى تحصل على إصلاحات الأخطاء مثل 1.0.1 دون أن تُفرض عليها مزايا جديدة.
 - النسخ الأكبر (2.0 وما بعدها) ستُضاف إلى هذا الجدول عند التخطيط لها.
+
+### الأجهزة
+
+النسخ السابقة لنظام **ويندوز**. وKIWI مخطط له على أجهزة أخرى، بالنسخ المناسبة لكل جهاز:
+
+| الجهاز | النسخ | الحالة |
+| --- | --- | --- |
+| ويندوز (الكمبيوتر واللابتوب) | الخفيفة، القارئ، المذاكرة | متاح |
+| أندرويد (الهاتف والتابلت) | القارئ، المذاكرة | مخطط له |
+| تلفزيون أندرويد | القارئ (مناسب للريموت) | مخطط له |
+
+كل الأجهزة بنفس شكل KIWI وواجهته العربية والإنجليزية وأسماء نسخه، حتى يختار القارئ نفس النسخة على كل جهاز. وستُنشر نسخ كل جهاز بأرقام خاصة بها (مثل `android-v1.0.0`) بجانب نسخ ويندوز.
 
 </div>
