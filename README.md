@@ -138,7 +138,7 @@ The installer is written to `dist\KIWI-Study-Setup-<version>.exe`. `npm run pack
 ├── .github/workflows/   # CI: build on every push, release on version tags
 ├── brand/               # Final logo files, colours and fonts
 ├── build/               # Installer resources: icons and installer.nsh
-├── docs/                # Release guide and screenshots
+├── docs/                # Release guide, editions, handover notes (HANDOVER.md), screenshots
 ├── scripts/             # Icon, font and screenshot helper scripts
 ├── src/
 │   ├── main/            # Electron main process
