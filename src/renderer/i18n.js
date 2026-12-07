@@ -50,6 +50,10 @@ export const STRINGS = {
     errorOpen: 'Could not open this file. It may be damaged or not a PDF.',
     errorNotPdf: 'Only PDF files can be opened.',
     aboutBody: 'Free and open-source PDF reader, released under the MIT License.',
+    developedBy: 'Developed by',
+    developerName: 'Mohamed Farrag',
+    developerRole: 'Lead developer',
+    projectPage: 'Project page on GitHub',
     version: 'Version {version}',
 
     scGroupFile: 'File',
@@ -119,6 +123,10 @@ export const STRINGS = {
     errorOpen: 'تعذّر فتح هذا الملف. قد يكون تالفاً أو ليس ملف PDF.',
     errorNotPdf: 'يمكن فتح ملفات PDF فقط.',
     aboutBody: 'قارئ PDF مجاني ومفتوح المصدر، صادر بموجب ترخيص MIT.',
+    developedBy: 'تطوير',
+    developerName: 'محمد فراج',
+    developerRole: 'المطوّر الأساسي',
+    projectPage: 'صفحة المشروع على GitHub',
     version: 'الإصدار {version}',
 
     scGroupFile: 'الملف',
