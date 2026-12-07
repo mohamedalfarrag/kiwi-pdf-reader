@@ -1,7 +1,7 @@
 {
   "name": "kiwi-pdf-reader",
   "productName": "KIWI PDF Reader",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kiwiEdition": "lite",
   "description": "A simple, lightweight, open-source PDF reader for Windows with Arabic and English interfaces.",
   "main": "src/main/main.js",

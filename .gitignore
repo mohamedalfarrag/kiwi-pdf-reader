@@ -45,3 +45,6 @@ desktop.ini
 # Temporary files of design apps (Illustrator, Office)
 ~*.tmp
 ~$*
+
+# Brand source files stay private until the final brand kit is ready
+/brand/source/
