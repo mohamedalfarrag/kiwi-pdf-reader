@@ -107,6 +107,12 @@
     </div>
   </header>
 
+  <!-- Open documents -->
+  <nav class="tabbar" id="tabbar" hidden>
+    <div class="tab-list" id="tab-list" role="tablist"></div>
+    <button class="tab-new" id="btn-tab-new" data-i18n-title="openInNewTab" data-shortcut="Ctrl+O">+</button>
+  </nav>
+
   <div class="workspace">
   <!-- Sidebar: contents, page thumbnails, bookmarks -->
   <aside class="sidebar" id="sidebar" hidden>
@@ -133,7 +139,6 @@
         <ul id="recent-list"></ul>
       </div>
     </section>
-    <div class="pages" id="pages" hidden></div>
     <div class="loading" id="loading" hidden><span class="spinner"></span><span data-i18n="loading"></span></div>
   </main>
   </div>
@@ -155,6 +160,17 @@
   </dialog>
 
   <!-- Password -->
+  <dialog class="dialog" id="dialog-close-all">
+    <form method="dialog">
+      <h2 data-i18n="closeAllTitle"></h2>
+      <p id="close-all-message"></p>
+      <div class="dialog-actions">
+        <button class="btn btn-primary" value="close" id="close-all-yes" data-i18n="closeAllYes"></button>
+        <button class="btn" value="cancel" data-i18n="cancel"></button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog class="dialog" id="dialog-password">
     <form method="dialog" id="password-form">
       <h2 data-i18n="passwordTitle"></h2>

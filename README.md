@@ -19,6 +19,7 @@
 - Smooth mouse-wheel scrolling through all pages; Ctrl + wheel to zoom.
 - Select and copy text (mouse, `Ctrl+C`, `Ctrl+A`, or right-click > Copy), including Arabic.
 - Clickable links: links inside the document jump to their page; web links open in your browser after you confirm.
+- Tabs: each file you open appears in its own tab next to the others. When you close the window with several tabs open, KIWI asks before closing them all.
 - Reopens every file at the page where you stopped, with its zoom and view. Recent files are listed on the start screen.
 - Themes: Kiwi light, Kiwi dark (cream and green), classic dark (black and white), or follow Windows. Page colour: normal, warm cream, or night.
 - Book reading: two pages side by side like a printed book (with a right-to-left option for Arabic books), one page at a time, and a full-screen reading mode without the toolbar.
@@ -37,7 +38,8 @@
 | Action | Shortcut |
 | --- | --- |
 | Open a file | `Ctrl+O` |
-| Close the document | `Ctrl+W` |
+| Close the current tab | `Ctrl+W` |
+| Next / previous tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
 | Next / previous page | `PageDown` / `PageUp`, `→` / `←` (mirrored in Arabic) |
 | First / last page | `Home` / `End` |
 | Go to page number | `Ctrl+G` |
@@ -61,7 +63,7 @@ Each KIWI version is a complete, standalone edition for a different kind of read
 | Edition | Best for | Highlights |
 | --- | --- | --- |
 | **1.0 Lite** | Opening and viewing PDFs as simply as possible | Viewing, zoom, page navigation, shortcuts, Arabic and English |
-| **1.1 Reader** | Reading books and long documents every day | Everything in Lite, plus copy text, clickable links, reopen at the last page, themes, two-page book view, reading mode, contents, thumbnails and bookmarks |
+| **1.1 Reader** | Reading books and long documents every day | Everything in Lite, plus tabs, copy text, clickable links, reopen at the last page, themes, two-page book view, reading mode, contents, thumbnails and bookmarks |
 | **1.2 Study** *(in progress)* | Studying and reviewing | Everything in Reader, plus highlights and notes saved inside the PDF |
 
 Full comparison: **[docs/VERSIONS.md](docs/VERSIONS.md)**.

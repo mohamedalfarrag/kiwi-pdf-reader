@@ -18,7 +18,9 @@ const MAX_CANVAS_PIXELS = 16_777_216;
 const $ = (id) => document.getElementById(id);
 const el = {
   container: $('viewer-container'),
-  pages: $('pages'),
+  pages: document.createElement('div'), // the active tab's pages
+  tabbar: $('tabbar'),
+  tabList: $('tab-list'),
   welcome: $('welcome'),
   loading: $('loading'),
   pageInput: $('page-input'),
@@ -66,6 +68,8 @@ const state = {
   outline: null, // promise of the document outline
   reading: false,
   recent: [],
+  tabs: [], // open documents; the active one's fields are copied onto state
+  activeId: null,
   prefs: { theme: 'kiwi-light', pageTone: 'normal', viewMode: 'continuous', sidebar: false, sidebarTab: 'outline' },
 };
 
@@ -81,6 +85,11 @@ async function openPath(filePath) {
     showToast(t('errorNotPdf'));
     return;
   }
+  // A file that is already open just gets its tab back.
+  const key = filePath.toLowerCase();
+  const existing = state.tabs.find((tab) => tab !== activeTab() && tab.filePath.toLowerCase() === key);
+  if (existing) return switchTab(existing);
+  if (activeTab()?.filePath.toLowerCase() === key) return;
   setLoading(true);
   try {
     const file = await window.kiwi.readFile(filePath);
@@ -93,8 +102,81 @@ async function openPath(filePath) {
   }
 }
 
+// Fields that belong to one open document (one tab). The active tab's
+// values live directly on `state` so the viewer code can use them.
+const TAB_FIELDS = ['doc', 'loadingTask', 'fileName', 'filePath', 'views', 'zoomMode', 'scale', 'current', 'rendered', 'viewMode', 'rtlBook', 'bookmarks', 'outline'];
+let nextTabId = 1;
+
+function activeTab() {
+  return state.tabs.find((tab) => tab.id === state.activeId) || null;
+}
+
+function storeActiveTab() {
+  const tab = activeTab();
+  if (!tab) return;
+  for (const f of TAB_FIELDS) tab[f] = state[f];
+  tab.scrollTop = el.container.scrollTop;
+  tab.scrollLeft = el.container.scrollLeft;
+}
+
+function loadTab(tab) {
+  for (const f of TAB_FIELDS) state[f] = tab[f];
+  state.activeId = tab ? tab.id : null;
+}
+
+function emptyTabState() {
+  return {
+    doc: null, loadingTask: null, fileName: '', filePath: '', views: [], zoomMode: 'width', scale: 1, current: 1,
+    rendered: new Set(), viewMode: state.prefs.viewMode, rtlBook: false, bookmarks: new Set(), outline: null,
+  };
+}
+
+// Stop drawing the current tab and hide it (its pages stay in memory).
+function deactivateTab() {
+  const tab = activeTab();
+  if (!tab) return;
+  saveFileState(true);
+  storeActiveTab();
+  for (const v of state.views) {
+    if (v.task) {
+      cancelRender(v);
+      if (!v.canvas) v.renderedScale = 0;
+    }
+  }
+  tab.pagesEl.hidden = true;
+}
+
+function showTab(tab) {
+  loadTab(tab);
+  el.pages = tab.pagesEl;
+  el.pages.hidden = false;
+  el.welcome.hidden = true;
+  // The window or sidebar may have changed size while the tab was hidden.
+  applyZoom({ keepPosition: false });
+  el.container.scrollTop = tab.scrollTop || 0;
+  el.container.scrollLeft = tab.scrollLeft || 0;
+  markCurrent();
+  updateTitle();
+  updateControls();
+  renderSidebar();
+  renderTabs();
+  scheduleRender();
+}
+
+function switchTab(tab) {
+  if (!tab || tab.id === state.activeId) return;
+  deactivateTab();
+  showTab(tab);
+  el.container.focus();
+}
+
+function cycleTab(dir) {
+  if (state.tabs.length < 2) return;
+  const i = state.tabs.findIndex((tab) => tab.id === state.activeId);
+  switchTab(state.tabs[(i + dir + state.tabs.length) % state.tabs.length]);
+}
+
 async function openData(data, name, filePath = '') {
-  await closeDocument();
   setLoading(true);
 
   const task = pdfjsLib.getDocument({
@@ -107,7 +189,6 @@ async function openData(data, name, filePath = '') {
     isEvalSupported: false,
     enableXfa: false,
   });
-  state.loadingTask = task;
   task.onPassword = (updatePassword, reason) => {
     askPassword(reason === pdfjsLib.PasswordResponses.INCORRECT_PASSWORD).then((pw) => {
       if (pw === null) {
@@ -122,7 +203,6 @@ async function openData(data, name, filePath = '') {
   try {
     doc = await task.promise;
   } catch (err) {
-    state.loadingTask = null;
     if (task.destroyed) {
       const cancelled = new Error('cancelled');
       cancelled.name = 'KiwiCancelled';
@@ -130,9 +210,6 @@ async function openData(data, name, filePath = '') {
     }
     throw err;
   }
-
-  state.doc = doc;
-  state.fileName = name;
 
   // Read every page size first so the scroll height is right from the start.
   const views = [];
@@ -144,19 +221,31 @@ async function openData(data, name, filePath = '') {
     pageEl.dataset.page = String(i);
     views.push({ el: pageEl, width: vp.width, height: vp.height, canvas: null, renderedScale: 0, task: null, page });
   }
+  const saved = filePath ? await window.kiwi.getFileState(filePath).catch(() => null) : null;
+
+  // Open the document in a new tab next to the others.
+  deactivateTab();
+  const pagesEl = document.createElement('div');
+  pagesEl.className = 'pages';
+  el.container.insertBefore(pagesEl, el.loading);
+  const tab = { id: nextTabId++, pagesEl, scrollTop: 0, scrollLeft: 0, ...emptyTabState() };
+  state.tabs.push(tab);
+  loadTab(tab);
+  el.pages = pagesEl;
+
+  state.doc = doc;
+  state.loadingTask = task;
+  state.fileName = name;
+  state.filePath = filePath;
   state.views = views;
 
   // Pick up where the reader left off in this file.
-  state.filePath = filePath;
-  const saved = filePath ? await window.kiwi.getFileState(filePath).catch(() => null) : null;
   state.viewMode = saved?.viewMode || state.prefs.viewMode;
   state.rtlBook = typeof saved?.rtlBook === 'boolean' ? saved.rtlBook : getLanguage() === 'ar';
   state.bookmarks = new Set((saved?.bookmarks || []).filter((n) => n <= doc.numPages));
-  state.outline = null;
   layoutPages();
 
   el.welcome.hidden = true;
-  el.pages.hidden = false;
   setLoading(false);
 
   const zoom = saved?.zoom;
@@ -171,33 +260,108 @@ async function openData(data, name, filePath = '') {
   updateTitle();
   updateControls();
   renderSidebar();
+  renderTabs();
   saveFileState(true);
 }
 
-async function closeDocument() {
-  if (state.filePath && state.views.length) saveFileState(true);
-  if (state.reading) setReading(false);
-  for (const v of state.views) cancelRender(v);
-  state.views = [];
-  state.rendered.clear();
-  el.pages.replaceChildren();
-  el.pages.hidden = true;
-  el.welcome.hidden = false;
-  if (state.loadingTask) {
-    const task = state.loadingTask;
-    state.loadingTask = null;
-    await task.destroy().catch(() => {});
+// Close one tab (the active one by default) and show its neighbour.
+async function closeDocument(tab = activeTab()) {
+  if (!tab) return;
+  if (tab.id !== state.activeId) {
+    const index = state.tabs.indexOf(tab);
+    state.tabs.splice(index, 1);
+    await destroyTab(tab);
+    renderTabs();
+    return;
   }
-  state.doc = null;
-  state.fileName = '';
-  state.filePath = '';
-  state.outline = null;
-  state.bookmarks = new Set();
-  state.current = 1;
-  updateTitle();
-  updateControls();
-  renderSidebar();
-  window.kiwi.listRecent().then(renderRecent, () => {});
+  saveFileState(true);
+  storeActiveTab();
+  const index = state.tabs.indexOf(tab);
+  state.tabs.splice(index, 1);
+  const next = state.tabs[index] || state.tabs[index - 1] || null;
+  if (next) {
+    showTab(next);
+  } else {
+    if (state.reading) setReading(false);
+    loadTab(null);
+    Object.assign(state, emptyTabState());
+    el.pages = document.createElement('div');
+    el.welcome.hidden = false;
+    updateTitle();
+    updateControls();
+    renderSidebar();
+    renderTabs();
+    window.kiwi.listRecent().then(renderRecent, () => {});
+  }
+  await destroyTab(tab);
+}
+
+async function destroyTab(tab) {
+  for (const v of tab.views) cancelRender(v);
+  tab.pagesEl.remove();
+  tab.views = [];
+  tab.rendered.clear();
+  if (tab.loadingTask) await tab.loadingTask.destroy().catch(() => {});
+  tab.doc = null;
+}
+
+function renderTabs() {
+  storeActiveTab(); // so the active tab's name and path are current
+  const bar = el.tabbar;
+  bar.hidden = !state.tabs.length;
+  const list = el.tabList;
+  list.replaceChildren(
+    ...state.tabs.map((tab) => {
+      const item = document.createElement('div');
+      item.className = 'tab';
+      item.setAttribute('role', 'tab');
+      item.setAttribute('aria-selected', String(tab.id === state.activeId));
+      item.title = tab.filePath || tab.fileName;
+      const label = document.createElement('button');
+      label.className = 'tab-label';
+      label.textContent = tab.fileName;
+      label.addEventListener('click', () => switchTab(tab));
+      const close = document.createElement('button');
+      close.className = 'tab-close';
+      close.textContent = '×';
+      close.title = t('closeTab');
+      close.setAttribute('aria-label', `${t('closeTab')}: ${tab.fileName}`);
+      close.addEventListener('click', () => closeDocument(tab));
+      // Middle click closes a tab, as in a web browser.
+      item.addEventListener('auxclick', (e) => {
+        if (e.button === 1) closeDocument(tab);
+      });
+      item.append(label, close);
+      return item;
+    }),
+  );
+  list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  window.kiwi.setTabCount(state.tabs.length);
+}
+
+// The window is closing with several tabs open: ask first.
+function confirmCloseAll() {
+  const d = openDialog('dialog-close-all');
+  $('close-all-message').textContent = t('closeAllBody', { count: state.tabs.length });
+  d.returnValue = '';
+  $('close-all-yes').focus();
+  d.addEventListener(
+    'close',
+    () => {
+      if (d.returnValue !== 'close') return;
+      saveFileState(true);
+      for (const tab of state.tabs) {
+        if (tab.id !== state.activeId && tab.filePath) {
+          window.kiwi.updateFileState(tab.filePath, {
+            page: tab.current, pages: tab.views.length, zoom: tab.zoomMode, viewMode: tab.viewMode,
+            rtlBook: tab.rtlBook, bookmarks: [...tab.bookmarks],
+          });
+        }
+      }
+      window.kiwi.closeWindow();
+    },
+    { once: true },
+  );
 }
 
 // ---------------------------------------------------------------- Layout & zoom
@@ -435,7 +599,7 @@ function removeTextLayer(view) {
 // doesn't jump (same approach as the PDF.js viewer).
 function bindTextSelection() {
   let selecting = null;
-  el.pages.addEventListener('mousedown', (e) => {
+  el.container.addEventListener('mousedown', (e) => {
     const layer = e.target.closest?.('.textLayer');
     if (layer) {
       selecting = layer;
@@ -478,7 +642,7 @@ function renderLinkLayer(view) {
   const doc = state.doc;
   view.page.getAnnotations({ intent: 'display' }).then(
     (annotations) => {
-      if (state.doc !== doc) return;
+      if (!state.tabs.some((tab) => tab.doc === doc)) return;
       const links = annotations.filter((a) => a.subtype === 'Link' && (a.url || a.dest || a.action));
       if (!links.length) return;
       const vp = view.page.getViewport({ scale: 1 });
@@ -1091,6 +1255,8 @@ function buildShortcutsTable() {
     ['scGroupFile'],
     ['scOpen', ['Ctrl', 'O']],
     ['scClose', ['Ctrl', 'W']],
+    ['scNextTab', ['Ctrl', 'Tab'], ['Ctrl', 'PageDown']],
+    ['scPrevTab', ['Ctrl', 'Shift', 'Tab'], ['Ctrl', 'PageUp']],
     ['scGroupNav'],
     ['scNext', ['PageDown'], [rtl ? '←' : '→']],
     ['scPrev', ['PageUp'], [rtl ? '→' : '←']],
@@ -1295,16 +1461,22 @@ function bindEvents() {
     e.preventDefault();
     dragDepth = 0;
     el.dropOverlay.hidden = true;
-    const file = e.dataTransfer?.files?.[0];
-    if (!file) return;
-    const filePath = window.kiwi.pathForFile(file);
-    if (filePath) openPath(filePath);
+    // Each dropped PDF opens in its own tab.
+    const files = [...(e.dataTransfer?.files || [])];
+    (async () => {
+      for (const file of files) {
+        const filePath = window.kiwi.pathForFile(file);
+        if (filePath) await openPath(filePath);
+      }
+    })();
   });
 
   document.addEventListener('keydown', onKeyDown);
   bindTextSelection();
   bindCopy();
   window.kiwi.onOpenFile((filePath) => openPath(filePath));
+  window.kiwi.onConfirmClose(confirmCloseAll);
+  $('btn-tab-new').addEventListener('click', chooseAndOpen);
 }
 
 // In single-page view, scrolling past the end of a page turns it.
@@ -1363,6 +1535,9 @@ function onKeyDown(e) {
     const k = e.key.toLowerCase();
     if (k === 'o') return handled(), chooseAndOpen();
     if (k === 'w' && hasDoc) return handled(), closeDocument();
+    if (e.key === 'Tab') return handled(), cycleTab(e.shiftKey ? -1 : 1);
+    if (e.key === 'PageDown') return handled(), cycleTab(1);
+    if (e.key === 'PageUp') return handled(), cycleTab(-1);
     if (e.shiftKey && (k === 'l' || e.code === 'KeyL')) return handled(), toggleLanguage();
     if (!hasDoc) return;
     if (k === '=' || k === '+' || e.code === 'NumpadAdd') return handled(), stepZoom(1);

@@ -38,6 +38,8 @@ function registerAppProtocol() {
   });
 }
 let mainWindow = null;
+let openTabs = 0;
+let allowClose = false;
 let pendingFile = findPdfArg(process.argv);
 
 function findPdfArg(argv) {
@@ -88,7 +90,13 @@ function createWindow() {
   mainWindow.on('page-title-updated', (e) => e.preventDefault());
   mainWindow.webContents.on('context-menu', (_e, params) => showContextMenu(params));
 
-  mainWindow.on('close', () => {
+  mainWindow.on('close', (e) => {
+    // Several files open: let the person confirm closing them all.
+    if (openTabs > 1 && !allowClose) {
+      e.preventDefault();
+      mainWindow.webContents.send('confirm-close');
+      return;
+    }
     const maximized = mainWindow.isMaximized();
     const bounds = maximized ? state : mainWindow.getBounds();
     settings.set('window', { ...bounds, maximized });
@@ -249,6 +257,15 @@ ipcMain.handle('window:set-title', (_e, title) => {
 
 ipcMain.handle('window:toggle-fullscreen', () => {
   if (mainWindow) mainWindow.setFullScreen(!mainWindow.isFullScreen());
+});
+
+ipcMain.handle('tabs:set-count', (_e, count) => {
+  openTabs = Number.isInteger(count) ? count : 0;
+});
+
+ipcMain.handle('window:close', () => {
+  allowClose = true;
+  if (mainWindow) mainWindow.close();
 });
 
 ipcMain.handle('window:set-fullscreen', (_e, on) => {

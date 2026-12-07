@@ -21,4 +21,7 @@ contextBridge.exposeInMainWorld('kiwi', {
   // Path of a file dropped onto the window.
   pathForFile: (file) => webUtils.getPathForFile(file),
   onOpenFile: (callback) => ipcRenderer.on('open-file', (_e, filePath) => callback(filePath)),
+  setTabCount: (count) => ipcRenderer.invoke('tabs:set-count', count),
+  closeWindow: () => ipcRenderer.invoke('window:close'),
+  onConfirmClose: (callback) => ipcRenderer.on('confirm-close', () => callback()),
 });

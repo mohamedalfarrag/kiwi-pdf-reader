@@ -7,6 +7,7 @@ KIWI versions are not only updates. Each one is a **complete, standalone edition
 | Best for | Just opening and viewing PDFs, as simply as possible | Reading books and long documents every day | Studying: marking up and taking notes |
 | Open, view, zoom, pages, shortcuts | ✓ | ✓ | ✓ |
 | Arabic and English interface (RTL / LTR) | ✓ | ✓ | ✓ |
+| Several files open in tabs | – | ✓ | ✓ |
 | Select and copy text (Arabic included) | – | ✓ | ✓ |
 | Clickable links (inside the file and web links) | – | ✓ | ✓ |
 | Reopen at the last page you read, recent files | – | ✓ | ✓ |
@@ -51,6 +52,7 @@ Every platform keeps the same KIWI look, Arabic and English interface, and editi
 | تناسب | من يريد فتح ملفات PDF وعرضها بأبسط شكل | من يقرأ الكتب والمستندات الطويلة يومياً | المذاكرة: التظليل وكتابة الملاحظات |
 | الفتح والعرض والتكبير والتنقل والاختصارات | ✓ | ✓ | ✓ |
 | واجهة عربية وإنجليزية (يمين ويسار) | ✓ | ✓ | ✓ |
+| فتح عدة ملفات في تبويبات | – | ✓ | ✓ |
 | تحديد النص ونسخه (بما فيه العربي) | – | ✓ | ✓ |
 | الروابط القابلة للضغط (داخل الملف وروابط الإنترنت) | – | ✓ | ✓ |
 | الفتح من آخر صفحة قرأتها، والملفات الأخيرة | – | ✓ | ✓ |
