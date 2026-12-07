@@ -10,6 +10,7 @@ const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 6;
 const PAGE_GAP = 16;
+const SPREAD_GAP = 4; // between the two pages of a spread (features.css)
 const PAGES_PADDING_X = 40; // left + right padding of .pages
 const MAX_RENDERED_PAGES = 12; // free memory of pages far from view
 const MAX_CANVAS_PIXELS = 16_777_216;
@@ -35,7 +36,17 @@ const el = {
   menu: $('menu'),
   dropOverlay: $('drop-overlay'),
   toast: $('toast'),
+  toolbar: document.querySelector('.toolbar'),
+  sidebar: $('sidebar'),
+  sidebarBtn: $('btn-sidebar'),
+  sidebarPanel: $('sidebar-panel'),
+  bookmarkBtn: $('btn-bookmark'),
+  viewBtn: $('btn-view'),
+  viewMenu: $('view-menu'),
+  readingHint: $('reading-hint'),
 };
+const THUMB_WIDTH = 150;
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
 const state = {
   doc: null,
@@ -47,6 +58,14 @@ const state = {
   current: 1,
   rendered: new Set(),
   version: '',
+  filePath: '',
+  viewMode: 'continuous', // continuous | single | spread
+  rtlBook: false, // spread pages read right to left (Arabic books)
+  bookmarks: new Set(),
+  outline: null, // promise of the document outline
+  reading: false,
+  recent: [],
+  prefs: { theme: 'kiwi-light', pageTone: 'normal', viewMode: 'continuous', sidebar: false, sidebarTab: 'outline' },
 };
 
 // ---------------------------------------------------------------- Opening
@@ -64,7 +83,7 @@ async function openPath(filePath) {
   setLoading(true);
   try {
     const file = await window.kiwi.readFile(filePath);
-    await openData(file.data, file.name);
+    await openData(file.data, file.name, file.path);
   } catch (err) {
     console.error(err);
     setLoading(false);
@@ -73,7 +92,7 @@ async function openPath(filePath) {
   }
 }
 
-async function openData(data, name) {
+async function openData(data, name, filePath = '') {
   await closeDocument();
   setLoading(true);
 
@@ -125,22 +144,38 @@ async function openData(data, name) {
     views.push({ el: pageEl, width: vp.width, height: vp.height, canvas: null, renderedScale: 0, task: null, page });
   }
   state.views = views;
-  el.pages.replaceChildren(...views.map((v) => v.el));
+
+  // Pick up where the reader left off in this file.
+  state.filePath = filePath;
+  const saved = filePath ? await window.kiwi.getFileState(filePath).catch(() => null) : null;
+  state.viewMode = saved?.viewMode || state.prefs.viewMode;
+  state.rtlBook = typeof saved?.rtlBook === 'boolean' ? saved.rtlBook : getLanguage() === 'ar';
+  state.bookmarks = new Set((saved?.bookmarks || []).filter((n) => n <= doc.numPages));
+  state.outline = null;
+  layoutPages();
 
   el.welcome.hidden = true;
   el.pages.hidden = false;
   setLoading(false);
 
-  state.zoomMode = 'width';
+  const zoom = saved?.zoom;
+  state.zoomMode = typeof zoom === 'number' ? clampZoom(zoom) : zoom === 'page' ? 'page' : 'width';
   state.current = 1;
   applyZoom({ keepPosition: false });
   el.container.scrollTop = 0;
+  const startPage = Number.isInteger(saved?.page) && saved.page > 1 && saved.page <= doc.numPages ? saved.page : 1;
+  goToPage(startPage);
+  if (startPage > 1) showToast(t('resumed', { page: startPage }), 3500);
   el.container.focus();
   updateTitle();
   updateControls();
+  renderSidebar();
+  saveFileState(true);
 }
 
 async function closeDocument() {
+  if (state.filePath && state.views.length) saveFileState(true);
+  if (state.reading) setReading(false);
   for (const v of state.views) cancelRender(v);
   state.views = [];
   state.rendered.clear();
@@ -154,9 +189,14 @@ async function closeDocument() {
   }
   state.doc = null;
   state.fileName = '';
+  state.filePath = '';
+  state.outline = null;
+  state.bookmarks = new Set();
   state.current = 1;
   updateTitle();
   updateControls();
+  renderSidebar();
+  window.kiwi.listRecent().then(renderRecent, () => {});
 }
 
 // ---------------------------------------------------------------- Layout & zoom
@@ -165,11 +205,14 @@ function fitScale(mode) {
   if (!state.views.length) return 1;
   const availW = el.container.clientWidth - PAGES_PADDING_X - 2;
   const ref = state.views[state.current - 1] || state.views[0];
-  const maxW = Math.max(...state.views.map((v) => v.width));
-  const widthScale = availW / (maxW * CSS_UNITS);
+  // In two-page view a row holds two pages side by side.
+  const across = state.viewMode === 'spread' && state.views.length > 1 ? 2 : 1;
+  const usableW = availW - SPREAD_GAP * (across - 1);
+  const maxW = Math.max(...state.views.map((v) => v.width)) * across;
+  const widthScale = usableW / (maxW * CSS_UNITS);
   if (mode === 'width') return clampZoom(widthScale);
   const availH = el.container.clientHeight - PAGE_GAP * 2;
-  const pageScale = Math.min(availW / (ref.width * CSS_UNITS), availH / (ref.height * CSS_UNITS));
+  const pageScale = Math.min(usableW / (ref.width * across * CSS_UNITS), availH / (ref.height * CSS_UNITS));
   return clampZoom(pageScale);
 }
 
@@ -180,6 +223,7 @@ function clampZoom(z) {
 function setZoom(mode) {
   state.zoomMode = typeof mode === 'number' ? clampZoom(mode) : mode;
   applyZoom({ keepPosition: true });
+  saveFileState();
 }
 
 function applyZoom({ keepPosition }) {
@@ -234,6 +278,7 @@ function scheduleRender() {
 }
 
 function visibleRange() {
+  if (state.viewMode === 'single') return [state.current - 1, state.current - 1];
   const top = el.container.scrollTop;
   const bottom = top + el.container.clientHeight;
   const views = state.views;
@@ -256,9 +301,12 @@ function renderVisible() {
   const [first, last] = visibleRange();
   const wanted = [];
   for (let i = first; i <= last; i++) wanted.push(i);
-  // Pre-render one page before and after for smooth scrolling.
-  if (last + 1 < state.views.length) wanted.push(last + 1);
-  if (first - 1 >= 0) wanted.push(first - 1);
+  // Pre-render one page before and after for smooth scrolling. (Hidden
+  // pages in single-page view are skipped: their text layer needs layout.)
+  if (state.viewMode !== 'single') {
+    if (last + 1 < state.views.length) wanted.push(last + 1);
+    if (first - 1 >= 0) wanted.push(first - 1);
+  }
   for (const i of wanted) renderPage(state.views[i]);
   freeFarPages(first, last);
 }
@@ -548,7 +596,7 @@ function freeFarPages(first, last) {
 // ---------------------------------------------------------------- Navigation
 
 function updateCurrentPage() {
-  if (!state.views.length) return;
+  if (!state.views.length || state.viewMode === 'single') return;
   const line = el.container.scrollTop + el.container.clientHeight * 0.35;
   let page = 1;
   for (let i = 0; i < state.views.length; i++) {
@@ -559,20 +607,351 @@ function updateCurrentPage() {
   if (el.container.scrollTop + el.container.clientHeight >= el.container.scrollHeight - 2) {
     page = state.views.length;
   }
+  page = rowStart(page);
   if (page !== state.current) {
     state.current = page;
-    updateControls();
+    onPageChanged();
   }
 }
 
-function goToPage(n) {
+// First page of the row that holds page p. In two-page view the cover
+// stands alone, then pages pair up: 2-3, 4-5, ...
+function rowStart(p) {
+  if (state.viewMode !== 'spread' || p <= 1) return p;
+  return p % 2 === 0 ? p : p - 1;
+}
+
+function stepPage(dir) {
+  if (state.viewMode !== 'spread') return goToPage(state.current + dir);
+  const rs = rowStart(state.current);
+  if (dir > 0) return goToPage(rs === 1 ? 2 : rs + 2);
+  return goToPage(rs <= 2 ? 1 : rs - 2);
+}
+
+function goToPage(n, { atEnd = false } = {}) {
   if (!state.views.length) return;
-  const page = Math.min(state.views.length, Math.max(1, Math.round(n)));
-  const v = state.views[page - 1];
-  el.container.scrollTop = v.el.offsetTop - PAGE_GAP;
+  const page = rowStart(Math.min(state.views.length, Math.max(1, Math.round(n))));
   state.current = page;
-  updateControls();
+  if (state.viewMode === 'single') {
+    markCurrent();
+    el.container.scrollTop = atEnd ? el.container.scrollHeight : 0;
+  } else {
+    el.container.scrollTop = state.views[page - 1].el.offsetTop - PAGE_GAP;
+  }
+  onPageChanged();
   scheduleRender();
+}
+
+function onPageChanged() {
+  markCurrent();
+  updateControls();
+  saveFileState();
+}
+
+function markCurrent() {
+  state.views.forEach((v, i) => v.el.classList.toggle('is-current', i === state.current - 1));
+  if (!el.sidebar.hidden && state.prefs.sidebarTab === 'thumbs') {
+    el.sidebarPanel.querySelectorAll('.thumb').forEach((b) => {
+      const on = Number(b.dataset.page) === state.current;
+      b.classList.toggle('is-current', on);
+      if (on) b.scrollIntoView({ block: 'nearest' });
+    });
+  }
+}
+
+// Arrange the pages for the chosen view: one column, one page at a time,
+// or two pages side by side.
+function layoutPages() {
+  const mode = state.viewMode;
+  el.pages.classList.toggle('mode-single', mode === 'single');
+  el.pages.classList.toggle('mode-spread', mode === 'spread');
+  if (mode !== 'spread') {
+    el.pages.replaceChildren(...state.views.map((v) => v.el));
+  } else {
+    const rows = [];
+    for (let i = 0; i < state.views.length; ) {
+      const row = document.createElement('div');
+      row.className = state.rtlBook ? 'spread rtl' : 'spread';
+      const count = i === 0 ? 1 : 2;
+      for (let k = 0; k < count && i < state.views.length; k++, i++) row.append(state.views[i].el);
+      rows.push(row);
+    }
+    el.pages.replaceChildren(...rows);
+  }
+  state.views.forEach((v, i) => v.el.classList.toggle('is-bookmarked', state.bookmarks.has(i + 1)));
+  markCurrent();
+}
+
+function setViewMode(mode) {
+  setPref('viewMode', mode);
+  state.viewMode = mode;
+  if (state.views.length) {
+    const page = state.current;
+    layoutPages();
+    applyZoom({ keepPosition: false });
+    goToPage(page);
+  }
+  updateControls();
+}
+
+function setRtlBook(on) {
+  state.rtlBook = on;
+  el.pages.querySelectorAll('.spread').forEach((r) => r.classList.toggle('rtl', on));
+  saveFileState();
+  updateControls();
+}
+
+// ---------------------------------------------------------------- Reading state
+
+let saveTimer = null;
+function saveFileState(now = false) {
+  if (!state.filePath || !state.views.length) return;
+  clearTimeout(saveTimer);
+  const filePath = state.filePath;
+  const patch = {
+    page: state.current,
+    pages: state.views.length,
+    zoom: state.zoomMode,
+    viewMode: state.viewMode,
+    rtlBook: state.rtlBook,
+    bookmarks: [...state.bookmarks],
+  };
+  const run = () => window.kiwi.updateFileState(filePath, patch).catch(() => {});
+  if (now) run();
+  else saveTimer = setTimeout(run, 500);
+}
+
+function toggleBookmark() {
+  if (!state.views.length) return;
+  const page = state.current;
+  if (state.bookmarks.has(page)) {
+    state.bookmarks.delete(page);
+    showToast(t('bookmarkRemoved', { page }), 2500);
+  } else {
+    state.bookmarks.add(page);
+    showToast(t('bookmarkAdded', { page }), 2500);
+  }
+  state.views[page - 1].el.classList.toggle('is-bookmarked', state.bookmarks.has(page));
+  saveFileState();
+  updateControls();
+  if (state.prefs.sidebarTab === 'bookmarks') renderSidebar();
+}
+
+function renderRecent(list) {
+  state.recent = Array.isArray(list) ? list : [];
+  const ul = $('recent-list');
+  ul.replaceChildren(
+    ...state.recent.map((item) => {
+      const li = document.createElement('li');
+      const open = document.createElement('button');
+      open.className = 'recent-open';
+      open.title = item.path;
+      const icon = document.createElement('img');
+      icon.className = 'recent-icon';
+      icon.src = 'assets/kiwi-mark.png';
+      icon.alt = '';
+      const text = document.createElement('span');
+      text.className = 'recent-text';
+      const name = document.createElement('span');
+      name.className = 'recent-name';
+      name.textContent = item.name;
+      text.append(name);
+      if (item.page && item.pages) {
+        const meta = document.createElement('span');
+        meta.className = 'recent-meta';
+        meta.textContent = t('recentMeta', { page: item.page, pages: item.pages });
+        text.append(meta);
+      }
+      open.append(icon, text);
+      open.addEventListener('click', () => openPath(item.path));
+      const remove = document.createElement('button');
+      remove.className = 'recent-remove';
+      remove.textContent = '×';
+      remove.title = t('removeRecent');
+      remove.setAttribute('aria-label', `${t('removeRecent')}: ${item.name}`);
+      remove.addEventListener('click', () => window.kiwi.removeRecent(item.path).then(renderRecent));
+      li.append(open, remove);
+      return li;
+    }),
+  );
+  $('recent').hidden = !state.recent.length;
+}
+
+// ---------------------------------------------------------------- Themes
+
+function applyTheme() {
+  const choice = state.prefs.theme;
+  const theme = choice === 'system' ? (darkQuery.matches ? 'kiwi-dark' : 'kiwi-light') : choice;
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.tone = state.prefs.pageTone;
+  updateViewMenu();
+}
+
+function setPref(key, value) {
+  state.prefs[key] = value;
+  window.kiwi.setPref(key, value);
+}
+
+// ---------------------------------------------------------------- Sidebar
+
+function setSidebar(open) {
+  setPref('sidebar', open);
+  el.sidebar.hidden = !open;
+  el.sidebarBtn.setAttribute('aria-pressed', String(open));
+  renderSidebar();
+}
+
+function setSidebarTab(tab) {
+  setPref('sidebarTab', tab);
+  renderSidebar();
+}
+
+let thumbObserver = null;
+function renderSidebar() {
+  if (thumbObserver) {
+    thumbObserver.disconnect();
+    thumbObserver = null;
+  }
+  if (el.sidebar.hidden) return;
+  const tab = state.prefs.sidebarTab;
+  el.sidebar.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  const panel = el.sidebarPanel;
+  panel.replaceChildren();
+  if (!state.views.length) return;
+  if (tab === 'outline') renderOutline(panel);
+  else if (tab === 'thumbs') renderThumbs(panel);
+  else renderBookmarks(panel);
+}
+
+function emptyNote(text) {
+  const p = document.createElement('p');
+  p.className = 'sidebar-empty';
+  p.textContent = text;
+  return p;
+}
+
+async function renderOutline(panel) {
+  const doc = state.doc;
+  if (!state.outline) state.outline = doc.getOutline().catch(() => null);
+  const outline = await state.outline;
+  if (state.doc !== doc || state.prefs.sidebarTab !== 'outline' || el.sidebar.hidden) return;
+  panel.replaceChildren(outline && outline.length ? buildOutlineList(outline) : emptyNote(t('noOutline')));
+}
+
+function buildOutlineList(items) {
+  const ul = document.createElement('ul');
+  ul.className = 'outline-list';
+  for (const item of items) {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.textContent = item.title || '…';
+    b.addEventListener('click', async () => {
+      if (item.url) return openExternalLink(item.url);
+      const page = await resolveDestination(item.dest);
+      if (page) goToPage(page);
+    });
+    li.append(b);
+    if (item.items && item.items.length) li.append(buildOutlineList(item.items));
+    ul.append(li);
+  }
+  return ul;
+}
+
+function renderThumbs(panel) {
+  const wrap = document.createElement('div');
+  wrap.className = 'thumbs';
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        drawThumb(entry.target);
+      }
+    },
+    { root: panel, rootMargin: '300px 0px' },
+  );
+  thumbObserver = observer;
+  state.views.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.className = 'thumb';
+    b.dataset.page = String(i + 1);
+    if (i + 1 === state.current) b.classList.add('is-current');
+    const box = document.createElement('div');
+    box.className = 'thumb-img';
+    box.style.width = `${THUMB_WIDTH}px`;
+    box.style.height = `${Math.round((THUMB_WIDTH * v.height) / v.width)}px`;
+    const label = document.createElement('span');
+    label.textContent = String(i + 1);
+    b.append(box, label);
+    b.addEventListener('click', () => goToPage(i + 1));
+    wrap.append(b);
+    observer.observe(b);
+  });
+  panel.append(wrap);
+  panel.querySelector('.thumb.is-current')?.scrollIntoView({ block: 'center' });
+}
+
+async function drawThumb(button) {
+  const view = state.views[Number(button.dataset.page) - 1];
+  if (!view) return;
+  const doc = state.doc;
+  const base = view.page.getViewport({ scale: 1 });
+  const viewport = view.page.getViewport({ scale: (THUMB_WIDTH * (window.devicePixelRatio || 1)) / base.width });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.floor(viewport.width);
+  canvas.height = Math.floor(viewport.height);
+  try {
+    await view.page.render({ canvas, viewport }).promise;
+    if (state.doc === doc) button.querySelector('.thumb-img')?.append(canvas);
+  } catch (err) {
+    if (err && err.name !== 'RenderingCancelledException') console.error(err);
+  }
+}
+
+function renderBookmarks(panel) {
+  const pages = [...state.bookmarks].sort((a, b) => a - b);
+  if (!pages.length) {
+    panel.append(emptyNote(t('noBookmarks')));
+    return;
+  }
+  const ul = document.createElement('ul');
+  ul.className = 'bookmark-list';
+  for (const page of pages) {
+    const li = document.createElement('li');
+    const go = document.createElement('button');
+    go.textContent = t('pageN', { page });
+    go.addEventListener('click', () => goToPage(page));
+    const remove = document.createElement('button');
+    remove.className = 'remove';
+    remove.textContent = '×';
+    remove.title = t('removeBookmark');
+    remove.addEventListener('click', () => {
+      state.bookmarks.delete(page);
+      state.views[page - 1]?.el.classList.remove('is-bookmarked');
+      saveFileState();
+      updateControls();
+      renderSidebar();
+    });
+    li.append(go, remove);
+    ul.append(li);
+  }
+  panel.append(ul);
+}
+
+// ---------------------------------------------------------------- Reading mode
+
+let hintTimer = null;
+function setReading(on) {
+  if (on && !state.views.length) return;
+  state.reading = on;
+  document.body.classList.toggle('reading', on);
+  el.toolbar.classList.remove('peek');
+  window.kiwi.setFullscreen(on);
+  closeMenu();
+  clearTimeout(hintTimer);
+  el.readingHint.classList.toggle('show', on);
+  if (on) hintTimer = setTimeout(() => el.readingHint.classList.remove('show'), 3500);
+  el.container.focus();
 }
 
 // ---------------------------------------------------------------- UI state
@@ -586,12 +965,27 @@ function updateControls() {
   el.pageInput.disabled = !hasDoc;
   el.pageTotal.textContent = hasDoc ? t('ofTotal', { total }) : '';
   el.prev.disabled = !hasDoc || state.current <= 1;
-  el.next.disabled = !hasDoc || state.current >= total;
+  el.next.disabled = !hasDoc || rowStart(state.current) >= rowStart(total);
+  el.bookmarkBtn.disabled = !hasDoc;
+  el.bookmarkBtn.setAttribute('aria-pressed', String(hasDoc && state.bookmarks.has(state.current)));
+  updateViewMenu();
   el.zoomIn.disabled = !hasDoc;
   el.zoomOut.disabled = !hasDoc;
   el.zoomSelect.disabled = !hasDoc;
   $('menu-close').disabled = !hasDoc;
   updateZoomControls();
+}
+
+function updateViewMenu() {
+  const hasDoc = state.views.length > 0;
+  const check = (sel, fn) => el.viewMenu.querySelectorAll(sel).forEach((b) => b.setAttribute('aria-checked', String(fn(b))));
+  check('[data-view]', (b) => b.dataset.view === state.viewMode);
+  check('[data-theme-choice]', (b) => b.dataset.themeChoice === state.prefs.theme);
+  check('[data-tone]', (b) => b.dataset.tone === state.prefs.pageTone);
+  const rtl = $('menu-rtl-book');
+  rtl.setAttribute('aria-checked', String(state.rtlBook));
+  rtl.disabled = !hasDoc || state.viewMode !== 'spread';
+  $('menu-reading').disabled = !hasDoc;
 }
 
 function updateZoomControls() {
@@ -636,6 +1030,8 @@ function applyLanguage(lang) {
   setLanguage(lang);
   buildShortcutsTable();
   updateControls();
+  renderRecent(state.recent);
+  renderSidebar();
   if (state.version) $('about-version').textContent = t('version', { version: state.version });
 }
 
@@ -695,6 +1091,7 @@ function buildShortcutsTable() {
     ['scPrev', ['PageUp'], [rtl ? '→' : '←']],
     ['scFirstLast', ['Home'], ['End']],
     ['scGoTo', ['Ctrl', 'G']],
+    ['scBookmark', ['Ctrl', 'D']],
     ['scGroupText'],
     ['scCopy', ['Ctrl', 'C']],
     ['scSelectAll', ['Ctrl', 'A']],
@@ -706,6 +1103,9 @@ function buildShortcutsTable() {
     ['scZoomReset', ['Ctrl', '0']],
     ['scFitWidth', ['Ctrl', '1']],
     ['scFitPage', ['Ctrl', '2']],
+    ['scSpread', ['Ctrl', '3']],
+    ['scSidebar', ['F4']],
+    ['scReading', ['F5']],
     ['scFullscreen', ['F11']],
     ['scLanguage', ['Ctrl', 'Shift', 'L']],
     ['scHelp', ['F1']],
@@ -736,15 +1136,21 @@ function buildShortcutsTable() {
 
 // ---------------------------------------------------------------- Menu
 
-function toggleMenu() {
-  const open = el.menu.hidden;
-  el.menu.hidden = !open;
-  el.menuBtn.setAttribute('aria-expanded', String(open));
-  if (open) el.menu.querySelector('button:not(:disabled)')?.focus();
+function toggleMenu(menu = el.menu, btn = el.menuBtn) {
+  const open = menu.hidden;
+  closeMenu();
+  menu.hidden = !open;
+  btn.setAttribute('aria-expanded', String(open));
+  if (open) menu.querySelector('button:not(:disabled)')?.focus();
 }
 function closeMenu() {
   el.menu.hidden = true;
   el.menuBtn.setAttribute('aria-expanded', 'false');
+  el.viewMenu.hidden = true;
+  el.viewBtn.setAttribute('aria-expanded', 'false');
+}
+function anyMenuOpen() {
+  return !el.menu.hidden || !el.viewMenu.hidden;
 }
 
 // ---------------------------------------------------------------- Events
@@ -752,8 +1158,8 @@ function closeMenu() {
 function bindEvents() {
   el.open.addEventListener('click', chooseAndOpen);
   el.openWelcome.addEventListener('click', chooseAndOpen);
-  el.prev.addEventListener('click', () => goToPage(state.current - 1));
-  el.next.addEventListener('click', () => goToPage(state.current + 1));
+  el.prev.addEventListener('click', () => stepPage(-1));
+  el.next.addEventListener('click', () => stepPage(1));
   el.zoomIn.addEventListener('click', () => stepZoom(1));
   el.zoomOut.addEventListener('click', () => stepZoom(-1));
   el.zoomSelect.addEventListener('change', () => {
@@ -782,9 +1188,41 @@ function bindEvents() {
     e.stopPropagation();
     toggleMenu();
   });
-  document.addEventListener('click', (e) => {
-    if (!el.menu.hidden && !el.menu.contains(e.target)) closeMenu();
+  el.viewBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleMenu(el.viewMenu, el.viewBtn);
   });
+  document.addEventListener('click', (e) => {
+    if (anyMenuOpen() && !el.menu.contains(e.target) && !el.viewMenu.contains(e.target)) closeMenu();
+  });
+  el.viewMenu.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => setViewMode(b.dataset.view)));
+  el.viewMenu.querySelectorAll('[data-theme-choice]').forEach((b) =>
+    b.addEventListener('click', () => {
+      setPref('theme', b.dataset.themeChoice);
+      applyTheme();
+    }),
+  );
+  el.viewMenu.querySelectorAll('[data-tone]').forEach((b) =>
+    b.addEventListener('click', () => {
+      setPref('pageTone', b.dataset.tone);
+      applyTheme();
+    }),
+  );
+  $('menu-rtl-book').addEventListener('click', () => setRtlBook(!state.rtlBook));
+  $('menu-reading').addEventListener('click', () => setReading(true));
+  darkQuery.addEventListener('change', applyTheme);
+
+  el.sidebarBtn.addEventListener('click', () => setSidebar(el.sidebar.hidden));
+  el.sidebar.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => setSidebarTab(b.dataset.tab)));
+  el.bookmarkBtn.addEventListener('click', toggleBookmark);
+
+  // Reading mode: the toolbar slides in when the mouse reaches the top.
+  document.addEventListener('mousemove', (e) => {
+    if (!state.reading) return;
+    if (e.clientY < 8) el.toolbar.classList.add('peek');
+    else if (e.clientY > el.toolbar.offsetHeight + 24 && !anyMenuOpen()) el.toolbar.classList.remove('peek');
+  });
+  window.addEventListener('beforeunload', () => saveFileState(true));
   $('menu-fullscreen').addEventListener('click', () => {
     closeMenu();
     window.kiwi.toggleFullscreen();
@@ -811,22 +1249,27 @@ function bindEvents() {
   el.container.addEventListener(
     'wheel',
     (e) => {
-      if (!e.ctrlKey || !state.views.length) return;
-      e.preventDefault();
-      const factor = Math.exp(-e.deltaY * 0.0015);
-      setZoom(state.scale * factor);
+      if (!state.views.length) return;
+      if (e.ctrlKey) {
+        e.preventDefault();
+        const factor = Math.exp(-e.deltaY * 0.0015);
+        setZoom(state.scale * factor);
+        return;
+      }
+      if (state.viewMode === 'single') wheelPaging(e);
     },
     { passive: false },
   );
 
+  // Refit when the viewer changes size: window resize, sidebar, reading mode.
   let resizeTimer = null;
-  window.addEventListener('resize', () => {
+  new ResizeObserver(() => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       if (typeof state.zoomMode !== 'number') applyZoom({ keepPosition: true });
       else scheduleRender();
     }, 80);
-  });
+  }).observe(el.container);
 
   // Drag and drop
   let dragDepth = 0;
@@ -859,6 +1302,21 @@ function bindEvents() {
   window.kiwi.onOpenFile((filePath) => openPath(filePath));
 }
 
+// In single-page view, scrolling past the end of a page turns it.
+let lastFlip = 0;
+function wheelPaging(e) {
+  const c = el.container;
+  const down = e.deltaY > 0;
+  const atEdge = down ? c.scrollTop + c.clientHeight >= c.scrollHeight - 2 : c.scrollTop <= 0;
+  if (!atEdge || e.deltaY === 0) return;
+  e.preventDefault();
+  const now = Date.now();
+  if (now - lastFlip < 400) return;
+  lastFlip = now;
+  if (down && state.current < state.views.length) goToPage(state.current + 1);
+  else if (!down && state.current > 1) goToPage(state.current - 1, { atEnd: true });
+}
+
 function hasFiles(e) {
   return e.dataTransfer && [...e.dataTransfer.types].includes('Files');
 }
@@ -879,18 +1337,22 @@ function onKeyDown(e) {
   const target = e.target;
   const typing = target instanceof HTMLInputElement || target instanceof HTMLSelectElement;
   const hasDoc = state.views.length > 0;
-  const rtl = document.documentElement.dir === 'rtl';
+  // Left/right arrows follow the book's direction in two-page view and
+  // the interface direction otherwise.
+  const rtlPages = state.viewMode === 'spread' ? state.rtlBook : document.documentElement.dir === 'rtl';
 
   const handled = () => {
     e.preventDefault();
     e.stopPropagation();
   };
 
-  if (e.key === 'Escape' && !el.menu.hidden) {
+  if (e.key === 'Escape' && anyMenuOpen()) {
+    const btn = el.viewMenu.hidden ? el.menuBtn : el.viewBtn;
     closeMenu();
-    el.menuBtn.focus();
+    btn.focus();
     return handled();
   }
+  if (e.key === 'Escape' && state.reading) return handled(), setReading(false);
 
   if (ctrl) {
     const k = e.key.toLowerCase();
@@ -903,6 +1365,8 @@ function onKeyDown(e) {
     if (k === '0' || e.code === 'Numpad0') return handled(), setZoom(1);
     if (k === '1' || e.code === 'Numpad1') return handled(), setZoom('width');
     if (k === '2' || e.code === 'Numpad2') return handled(), setZoom('page');
+    if (k === '3' || e.code === 'Numpad3') return handled(), setViewMode(state.viewMode === 'spread' ? 'continuous' : 'spread');
+    if (k === 'd') return handled(), toggleBookmark();
     if (k === 'a' && !typing) {
       handled();
       selectAllText();
@@ -917,20 +1381,22 @@ function onKeyDown(e) {
   }
 
   if (e.key === 'F11') return handled(), window.kiwi.toggleFullscreen();
+  if (e.key === 'F4') return handled(), setSidebar(el.sidebar.hidden);
+  if (e.key === 'F5' && hasDoc) return handled(), setReading(!state.reading);
   if (e.key === 'F1' || (e.key === '?' && !typing)) return handled(), openDialog('dialog-shortcuts');
   if (typing || !hasDoc) return;
 
   switch (e.key) {
     case 'PageDown':
-      return handled(), goToPage(state.current + 1);
+      return handled(), stepPage(1);
     case 'PageUp':
-      return handled(), goToPage(state.current - 1);
+      return handled(), stepPage(-1);
     case 'ArrowRight':
       if (el.container.scrollWidth > el.container.clientWidth + 1) return; // let it scroll sideways
-      return handled(), goToPage(state.current + (rtl ? -1 : 1));
+      return handled(), stepPage(rtlPages ? -1 : 1);
     case 'ArrowLeft':
       if (el.container.scrollWidth > el.container.clientWidth + 1) return;
-      return handled(), goToPage(state.current + (rtl ? 1 : -1));
+      return handled(), stepPage(rtlPages ? 1 : -1);
     case 'Home':
       return handled(), goToPage(1);
     case 'End':
@@ -949,6 +1415,12 @@ async function init() {
   bindEvents();
   const initial = await window.kiwi.getInitialState();
   state.version = initial.version;
+  state.prefs = { ...state.prefs, ...(initial.prefs || {}) };
+  state.viewMode = state.prefs.viewMode;
+  state.recent = initial.recent || [];
+  applyTheme();
+  el.sidebar.hidden = !state.prefs.sidebar;
+  el.sidebarBtn.setAttribute('aria-pressed', String(state.prefs.sidebar));
   applyLanguage(initial.language);
   updateControls();
 

@@ -7,11 +7,15 @@
   <title>KIWI PDF Reader</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="pdf-layers.css">
+  <link rel="stylesheet" href="features.css">
 </head>
 <body>
   <!-- Toolbar -->
   <header class="toolbar" role="toolbar">
     <div class="toolbar-group brand">
+      <button class="btn btn-icon" id="btn-sidebar" data-i18n-title="sidebar" data-shortcut="F4" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+      </button>
       <img src="assets/kiwi-mark.png" alt="" class="brand-mark" draggable="false">
       <span class="brand-name">KIWI</span>
       <button class="btn btn-primary" id="btn-open" data-i18n-title="open" data-shortcut="Ctrl+O">
@@ -57,6 +61,33 @@
     </div>
 
     <div class="toolbar-group end">
+      <button class="btn btn-icon" id="btn-bookmark" data-i18n-title="bookmarkPage" data-shortcut="Ctrl+D" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24"><path class="icon-bookmark" d="M6 3h12v18l-6-4-6 4z"/></svg>
+      </button>
+      <div class="menu-wrap">
+        <button class="btn btn-icon" id="btn-view" data-i18n-title="viewOptions" aria-haspopup="true" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/></svg>
+        </button>
+        <div class="menu view-menu" id="view-menu" role="menu" hidden>
+          <div class="menu-section" data-i18n="pageLayout"></div>
+          <button role="menuitemradio" data-view="continuous"><span data-i18n="viewContinuous"></span></button>
+          <button role="menuitemradio" data-view="single"><span data-i18n="viewSingle"></span></button>
+          <button role="menuitemradio" data-view="spread"><span data-i18n="viewSpread"></span></button>
+          <button role="menuitemcheckbox" id="menu-rtl-book"><span data-i18n="rtlBook"></span></button>
+          <button role="menuitem" id="menu-reading"><span data-i18n="readingMode"></span><kbd>F5</kbd></button>
+          <hr>
+          <div class="menu-section" data-i18n="theme"></div>
+          <button role="menuitemradio" data-theme-choice="kiwi-light"><span data-i18n="themeKiwiLight"></span></button>
+          <button role="menuitemradio" data-theme-choice="kiwi-dark"><span data-i18n="themeKiwiDark"></span></button>
+          <button role="menuitemradio" data-theme-choice="classic-dark"><span data-i18n="themeClassicDark"></span></button>
+          <button role="menuitemradio" data-theme-choice="system"><span data-i18n="themeSystem"></span></button>
+          <hr>
+          <div class="menu-section" data-i18n="pageTone"></div>
+          <button role="menuitemradio" data-tone="normal"><span data-i18n="toneNormal"></span></button>
+          <button role="menuitemradio" data-tone="warm"><span data-i18n="toneWarm"></span></button>
+          <button role="menuitemradio" data-tone="night"><span data-i18n="toneNight"></span></button>
+        </div>
+      </div>
       <button class="btn btn-lang" id="btn-lang" data-i18n-title="switchLanguage" data-shortcut="Ctrl+Shift+L">
         <span data-i18n="otherLanguage"></span>
       </button>
@@ -76,6 +107,17 @@
     </div>
   </header>
 
+  <div class="workspace">
+  <!-- Sidebar: contents, page thumbnails, bookmarks -->
+  <aside class="sidebar" id="sidebar" hidden>
+    <div class="sidebar-tabs" role="tablist">
+      <button role="tab" data-tab="outline" data-i18n="tabOutline"></button>
+      <button role="tab" data-tab="thumbs" data-i18n="tabThumbs"></button>
+      <button role="tab" data-tab="bookmarks" data-i18n="tabBookmarks"></button>
+    </div>
+    <div class="sidebar-panel" id="sidebar-panel"></div>
+  </aside>
+
   <!-- Viewer -->
   <main id="viewer-container" class="viewer-container" tabindex="0">
     <section class="welcome" id="welcome">
@@ -86,10 +128,16 @@
         <span data-i18n="openPdf"></span>
       </button>
       <p class="welcome-hint" data-i18n="dropHint"></p>
+      <div class="recent" id="recent" hidden>
+        <h3 data-i18n="recentFiles"></h3>
+        <ul id="recent-list"></ul>
+      </div>
     </section>
     <div class="pages" id="pages" hidden></div>
     <div class="loading" id="loading" hidden><span class="spinner"></span><span data-i18n="loading"></span></div>
   </main>
+  </div>
+  <div class="reading-hint" id="reading-hint" data-i18n="readingHint"></div>
 
   <div class="drop-overlay" id="drop-overlay" hidden><div data-i18n="dropHere"></div></div>
 
