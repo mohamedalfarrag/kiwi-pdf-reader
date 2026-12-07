@@ -6,6 +6,7 @@ const fs = require('fs/promises');
 const { pathToFileURL } = require('url');
 const settings = require('./settings');
 const defaultApp = require('./default-app');
+const { saveAnnotations } = require('./annotations');
 
 // Allow only one KIWI window; extra launches (e.g. double-clicking another
 // PDF in Explorer) hand their file to the running instance.
@@ -39,6 +40,7 @@ function registerAppProtocol() {
 }
 let mainWindow = null;
 let openTabs = 0;
+let unsavedTabs = 0;
 let allowClose = false;
 let pendingFile = findPdfArg(process.argv);
 
@@ -91,8 +93,8 @@ function createWindow() {
   mainWindow.webContents.on('context-menu', (_e, params) => showContextMenu(params));
 
   mainWindow.on('close', (e) => {
-    // Several files open: let the person confirm closing them all.
-    if (openTabs > 1 && !allowClose) {
+    // Several files open, or unsaved highlights and notes: ask first.
+    if ((openTabs > 1 || unsavedTabs > 0) && !allowClose) {
       e.preventDefault();
       mainWindow.webContents.send('confirm-close');
       return;
@@ -162,7 +164,7 @@ const PREF_VALUES = {
   pageTone: ['normal', 'warm', 'night'],
   viewMode: ['continuous', 'single', 'spread'],
   sidebar: [true, false],
-  sidebarTab: ['outline', 'thumbs', 'bookmarks'],
+  sidebarTab: ['outline', 'thumbs', 'bookmarks', 'notes'],
 };
 const MAX_FILES = 200;
 const MAX_RECENT = 8;
@@ -248,7 +250,43 @@ ipcMain.handle('file:read', async (_e, filePath) => {
   if (!stat.isFile()) throw new Error('Not a file');
   if (stat.size > MAX_FILE_BYTES) throw new Error('File too large');
   const data = await fs.readFile(filePath);
+  writablePaths.add(fileKey(filePath));
   return { name: path.basename(filePath), path: filePath, data: new Uint8Array(data) };
+});
+
+// ---------- Saving highlights and notes (Study edition) ----------
+
+// The renderer may only write to files it opened or that the person picked
+// in a Save As dialog.
+const writablePaths = new Set();
+
+ipcMain.handle('dialog:save-pdf', async (_e, title, defaultPath) => {
+  const result = await dialog.showSaveDialog(mainWindow, {
+    title,
+    defaultPath: typeof defaultPath === 'string' ? defaultPath : undefined,
+    filters: [{ name: 'PDF', extensions: ['pdf'] }],
+  });
+  if (result.canceled || !result.filePath) return null;
+  writablePaths.add(fileKey(result.filePath));
+  return result.filePath;
+});
+
+ipcMain.handle('annotations:save', async (_e, sourcePath, outPath, data) => {
+  if (typeof sourcePath !== 'string' || typeof outPath !== 'string' || !data || typeof data !== 'object') {
+    return { ok: false, error: 'invalid' };
+  }
+  if (!writablePaths.has(fileKey(sourcePath)) || !writablePaths.has(fileKey(outPath))) {
+    return { ok: false, error: 'denied' };
+  }
+  try {
+    await saveAnnotations(sourcePath, outPath, data);
+    return { ok: true };
+  } catch (err) {
+    console.error(err);
+    const encrypted = err && (err.code === 'KIWI_ENCRYPTED' || err.name === 'EncryptedPDFError' || /encrypt/i.test(err.message));
+    const busy = err && ['EBUSY', 'EPERM', 'EACCES'].includes(err.code);
+    return { ok: false, error: encrypted ? 'encrypted' : busy ? 'busy' : 'failed' };
+  }
 });
 
 ipcMain.handle('window:set-title', (_e, title) => {
@@ -259,8 +297,9 @@ ipcMain.handle('window:toggle-fullscreen', () => {
   if (mainWindow) mainWindow.setFullScreen(!mainWindow.isFullScreen());
 });
 
-ipcMain.handle('tabs:set-count', (_e, count) => {
+ipcMain.handle('tabs:set-count', (_e, count, unsaved = 0) => {
   openTabs = Number.isInteger(count) ? count : 0;
+  unsavedTabs = Number.isInteger(unsaved) ? unsaved : 0;
 });
 
 ipcMain.handle('window:close', () => {
@@ -306,11 +345,25 @@ function showContextMenu(params) {
     items.push({ label: L.paste, role: 'paste', enabled: params.editFlags.canPaste });
     items.push({ type: 'separator' });
     items.push({ label: L.selectAll, role: 'selectAll' });
-  } else if (params.selectionText && params.selectionText.trim()) {
-    items.push({ label: L.copy, role: 'copy' });
+  } else {
+    // On the document, the interface chooses the items (highlight, note, copy).
+    mainWindow.webContents.send('context-menu', { x: params.x, y: params.y });
+    return;
   }
   if (items.length) Menu.buildFromTemplate(items).popup({ window: mainWindow });
 }
+
+// Menu items sent by the interface: { id, label, accelerator } or a separator.
+ipcMain.handle('context-menu:show', (_e, list) => {
+  if (!mainWindow || !Array.isArray(list) || !list.length) return;
+  const items = list.map((it) => {
+    if (it.type === 'separator') return { type: 'separator' };
+    const base = { label: String(it.label), accelerator: it.accelerator || undefined, registerAccelerator: false };
+    if (it.id === 'copy') return { ...base, role: 'copy' };
+    return { ...base, click: () => mainWindow?.webContents.send('context-action', String(it.id)) };
+  });
+  Menu.buildFromTemplate(items).popup({ window: mainWindow });
+});
 
 // ---------- App lifecycle ----------
 

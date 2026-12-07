@@ -11,7 +11,7 @@
 
 ![KIWI reading a PDF](docs/screenshots/reading-en.png)
 
-## Features (1.1 Reader)
+## Features (KIWI Study 1.0)
 
 - Open and read PDF files, including Arabic documents (powered by Mozilla's PDF.js).
 - Zoom in and out, fit to width, fit to page, or pick a zoom level.
@@ -23,7 +23,8 @@
 - Reopens every file at the page where you stopped, with its zoom and view. Recent files are listed on the start screen.
 - Themes: Kiwi light, Kiwi dark (cream and green), classic dark (black and white), or follow Windows. Page colour: normal, warm cream, or night.
 - Book reading: two pages side by side like a printed book (with a right-to-left option for Arabic books), one page at a time, and a full-screen reading mode without the toolbar.
-- Sidebar with the table of contents, page thumbnails and your bookmarks.
+- Sidebar with the table of contents, page thumbnails, your bookmarks and your notes.
+- **Study tools:** highlight text in yellow, green, pink or blue; add a note to a highlight or a sticky note anywhere on the page. Press `Ctrl+S` to save them inside the PDF itself as standard PDF annotations, so other PDF readers (Adobe Acrobat, Edge, Chrome…) show them too. KIWI asks before closing a file with unsaved changes.
 - Keyboard shortcuts for common actions (press **F1** in the app to see them all).
 - Interface in **English** and **Arabic**, with a proper left-to-right and right-to-left layout.
 - Open files from the Open button, by drag and drop, from Explorer's "Open with", or by double-click once KIWI is your default PDF app.
@@ -44,6 +45,9 @@
 | First / last page | `Home` / `End` |
 | Go to page number | `Ctrl+G` |
 | Bookmark the current page | `Ctrl+D` |
+| Highlight the selected text | `H` |
+| Add a note (then click on the page) | `N` |
+| Save highlights and notes into the file / save as | `Ctrl+S` / `Ctrl+Shift+S` |
 | Copy selected text | `Ctrl+C` |
 | Select all text on the shown pages | `Ctrl+A` |
 | Zoom in / out | `Ctrl++` / `Ctrl+-`, or `Ctrl` + mouse wheel |
@@ -56,22 +60,22 @@
 | Switch language | `Ctrl+Shift+L` |
 | Show shortcuts | `F1` |
 
-## Versions: choose the edition that suits you
+## Editions: choose the one that suits you
 
-Each KIWI version is a complete, standalone edition for a different kind of reader, and every one stays available on the [Releases](../../releases) page. Pick the one that fits you; you do not have to take the newest.
+KIWI comes in three named editions, each complete and standalone, with its own version line. Every one stays available on the [Releases](../../releases) page. Pick the one that fits you; **Study** is the main edition.
 
 | Edition | Best for | Highlights |
 | --- | --- | --- |
-| **1.0 Lite** | Opening and viewing PDFs as simply as possible | Viewing, zoom, page navigation, shortcuts, Arabic and English |
-| **1.1 Reader** | Reading books and long documents every day | Everything in Lite, plus tabs, copy text, clickable links, reopen at the last page, themes, two-page book view, reading mode, contents, thumbnails and bookmarks |
-| **1.2 Study** *(in progress)* | Studying and reviewing | Everything in Reader, plus highlights and notes saved inside the PDF |
+| **KIWI Lite 1.0** | Opening and viewing PDFs as simply as possible | Viewing, zoom, page navigation, shortcuts, Arabic and English |
+| **KIWI Reader 1.0** | Reading books and long documents every day | Everything in Lite, plus tabs, copy text, clickable links, reopen at the last page, themes, two-page book view, reading mode, contents, thumbnails and bookmarks |
+| **KIWI Study 1.0** (main) | Studying and reviewing | Everything in Reader, plus highlights and notes saved inside the PDF |
 
 Full comparison: **[docs/VERSIONS.md](docs/VERSIONS.md)**.
 
 ## Install (users)
 
 1. Go to the [Releases](../../releases) page.
-2. Download `KIWI-PDF-Reader-Setup-<version>.exe`.
+2. Download `KIWI-<Edition>-Setup-<version>.exe` (for example `KIWI-Study-Setup-1.0.0.exe`).
 3. Run it and follow the steps. No administrator rights are needed for a per-user install.
 
 > The installer is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Click **More info**, then **Run anyway**. See [Code signing](docs/RELEASING.md#code-signing) for how to sign it.
@@ -112,7 +116,7 @@ npm start
 npm run dist
 ```
 
-The installer is written to `dist\KIWI-PDF-Reader-Setup-<version>.exe`. `npm run pack` builds an unpacked app in `dist\win-unpacked\` without an installer, which is faster for testing.
+The installer is written to `dist\KIWI-Study-Setup-<version>.exe`. `npm run pack` builds an unpacked app in `dist\win-unpacked\` without an installer, which is faster for testing.
 
 ### Troubleshooting
 
@@ -140,10 +144,12 @@ The installer is written to `dist\KIWI-PDF-Reader-Setup-<version>.exe`. `npm run
 │   ├── main/            # Electron main process
 │   │   ├── main.js          # Window, file opening, IPC, single instance
 │   │   ├── preload.js       # Safe bridge between the UI and the main process
+│   │   ├── annotations.js   # Writes highlights and notes into the PDF (pdf-lib)
 │   │   ├── default-app.js   # Opens Windows "Default apps" settings (never changes them)
 │   │   └── settings.js      # Small JSON settings file in %APPDATA%
 │   └── renderer/        # The interface (HTML, CSS, JS)
 │       ├── app.js           # Viewer: rendering, zoom, navigation, shortcuts
+│       ├── study.js         # Highlights, notes and the notes list (Study edition)
 │       ├── i18n.js          # English and Arabic text
 │       ├── index.html
 │       ├── styles.css       # Kiwi colours, RTL/LTR layout
@@ -189,6 +195,6 @@ KIWI PDF Reader is created and maintained by **Mohamed Farrag** ([@mohamedalfarr
 
 KIWI PDF Reader is released under the [MIT License](LICENSE).
 
-The MIT License was chosen because it is short, widely understood and permissive: anyone may use, modify and redistribute KIWI, including in other projects, as long as the copyright notice is kept. It is compatible with the licenses of everything KIWI bundles: Electron (MIT), PDF.js (Apache-2.0) and the Poppins and Tajawal fonts (SIL Open Font License 1.1, see `src/renderer/assets/fonts`).
+The MIT License was chosen because it is short, widely understood and permissive: anyone may use, modify and redistribute KIWI, including in other projects, as long as the copyright notice is kept. It is compatible with the licenses of everything KIWI bundles: Electron (MIT), PDF.js (Apache-2.0), pdf-lib (MIT) and the Poppins and Tajawal fonts (SIL Open Font License 1.1, see `src/renderer/assets/fonts`).
 
 The KIWI name and logo are the project's brand assets; please don't use them to promote a different product.

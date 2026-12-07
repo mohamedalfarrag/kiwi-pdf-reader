@@ -21,9 +21,21 @@
         </button>
         <div class="menu" id="menu" role="menu" hidden>
           <button role="menuitem" id="menu-open"><span data-i18n="menuOpen"></span><kbd>Ctrl+O</kbd></button>
-          <button role="menuitem" id="menu-fullscreen"><span data-i18n="fullscreen"></span><kbd>F11</kbd></button>
+          <button role="menuitem" id="menu-save"><span data-i18n="save"></span><kbd>Ctrl+S</kbd></button>
+          <button role="menuitem" id="menu-save-as"><span data-i18n="saveAs"></span><kbd>Ctrl+Shift+S</kbd></button>
           <button role="menuitem" id="menu-close"><span data-i18n="closeDocument"></span><kbd>Ctrl+W</kbd></button>
           <hr>
+          <button role="menuitem" id="menu-highlight"><span data-i18n="highlightSelection"></span><kbd>H</kbd></button>
+          <button role="menuitem" id="menu-note"><span data-i18n="addNote"></span><kbd>N</kbd></button>
+          <button role="menuitem" id="menu-bookmark"><span data-i18n="bookmarkPage"></span><kbd>Ctrl+D</kbd></button>
+          <hr>
+          <div class="menu-section"><span data-i18n="sidebarPanels"></span> <kbd>F4</kbd></div>
+          <button role="menuitem" data-panel="outline"><span data-i18n="tabOutline"></span></button>
+          <button role="menuitem" data-panel="thumbs"><span data-i18n="tabThumbs"></span></button>
+          <button role="menuitem" data-panel="bookmarks"><span data-i18n="tabBookmarks"></span></button>
+          <button role="menuitem" data-panel="notes"><span data-i18n="tabNotes"></span></button>
+          <hr>
+          <button role="menuitem" id="menu-fullscreen"><span data-i18n="fullscreen"></span><kbd>F11</kbd></button>
           <button role="menuitem" id="menu-default"><span data-i18n="setDefault"></span></button>
           <button role="menuitem" id="menu-shortcuts"><span data-i18n="shortcuts"></span><kbd>F1</kbd></button>
           <button role="menuitem" id="menu-about"><span data-i18n="about"></span></button>
@@ -62,6 +74,18 @@
       </div>
       <button class="btn btn-icon" id="btn-bookmark" data-i18n-title="bookmarkPage" data-shortcut="Ctrl+D" aria-pressed="false">
         <svg class="icon" viewBox="0 0 24 24"><path class="icon-bookmark" d="M6 3h12v18l-6-4-6 4z"/></svg>
+      </button>
+      <span class="toolbar-sep" aria-hidden="true"></span>
+      <button class="btn btn-icon btn-labeled" id="btn-highlight" data-i18n-title="highlightSelection" data-shortcut="H">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M15 4l5 5-8.5 8.5H6.5v-5z"/><path d="M4 21h16" class="icon-hl-line"/></svg>
+        <span data-i18n="highlight"></span>
+      </button>
+      <button class="btn btn-icon btn-labeled" id="btn-note" data-i18n-title="addNoteHelp" data-shortcut="N" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8.5 9h7M8.5 12.5h4"/></svg>
+        <span data-i18n="noteN"></span>
+      </button>
+      <button class="btn btn-icon" id="btn-save" data-i18n-title="save" data-shortcut="Ctrl+S" disabled>
+        <svg class="icon" viewBox="0 0 24 24"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>
       </button>
     </div>
 
@@ -121,6 +145,7 @@
       <button role="tab" data-tab="outline" data-i18n="tabOutline"></button>
       <button role="tab" data-tab="thumbs" data-i18n="tabThumbs"></button>
       <button role="tab" data-tab="bookmarks" data-i18n="tabBookmarks"></button>
+      <button role="tab" data-tab="notes" data-i18n="tabNotes"></button>
     </div>
     <div class="sidebar-panel" id="sidebar-panel"></div>
   </aside>
@@ -147,6 +172,33 @@
 
   <div class="drop-overlay" id="drop-overlay" hidden><div data-i18n="dropHere"></div></div>
 
+  <!-- Shown over selected text: highlight colours, note, copy -->
+  <div class="sel-bar" id="sel-bar" role="toolbar" hidden>
+    <button class="swatch" data-color="yellow" data-i18n-title="colorYellow"></button>
+    <button class="swatch" data-color="green" data-i18n-title="colorGreen"></button>
+    <button class="swatch" data-color="pink" data-i18n-title="colorPink"></button>
+    <button class="swatch" data-color="blue" data-i18n-title="colorBlue"></button>
+    <span class="sel-sep" aria-hidden="true"></span>
+    <button class="sel-btn" id="sel-note"><span data-i18n="highlightWithNote"></span></button>
+    <button class="sel-btn" id="sel-copy"><span data-i18n="copy"></span></button>
+  </div>
+
+  <!-- Editing one highlight or note -->
+  <div class="annot-pop" id="annot-pop" role="dialog" hidden>
+    <div class="annot-colors">
+      <button class="swatch" data-color="yellow" data-i18n-title="colorYellow" aria-pressed="false"></button>
+      <button class="swatch" data-color="green" data-i18n-title="colorGreen" aria-pressed="false"></button>
+      <button class="swatch" data-color="pink" data-i18n-title="colorPink" aria-pressed="false"></button>
+      <button class="swatch" data-color="blue" data-i18n-title="colorBlue" aria-pressed="false"></button>
+    </div>
+    <p class="annot-quote" id="annot-quote" dir="auto"></p>
+    <textarea id="annot-text" dir="auto" rows="4" data-i18n-placeholder="notePlaceholder"></textarea>
+    <div class="annot-actions">
+      <button class="btn btn-ghost" id="annot-delete" data-i18n="deleteAnnot"></button>
+      <button class="btn btn-primary" id="annot-done" data-i18n="done"></button>
+    </div>
+  </div>
+
   <!-- Default app (first launch) -->
   <dialog class="dialog" id="dialog-default">
     <img src="assets/kiwi-mark.png" alt="" class="dialog-mark">
@@ -160,7 +212,20 @@
     </div>
   </dialog>
 
-  <!-- Password -->
+  <!-- Unsaved highlights and notes -->
+  <dialog class="dialog" id="dialog-unsaved">
+    <form method="dialog">
+      <h2 data-i18n="unsavedTitle"></h2>
+      <p id="unsaved-message"></p>
+      <div class="dialog-actions">
+        <button class="btn btn-primary" value="save" id="unsaved-save"></button>
+        <button class="btn" value="discard" id="unsaved-discard"></button>
+        <button class="btn btn-ghost" value="cancel" data-i18n="cancel"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Closing the window with several tabs -->
   <dialog class="dialog" id="dialog-close-all">
     <form method="dialog">
       <h2 data-i18n="closeAllTitle"></h2>
@@ -172,6 +237,7 @@
     </form>
   </dialog>
 
+  <!-- Password -->
   <dialog class="dialog" id="dialog-password">
     <form method="dialog" id="password-form">
       <h2 data-i18n="passwordTitle"></h2>

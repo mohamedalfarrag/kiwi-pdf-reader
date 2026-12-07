@@ -1,5 +1,6 @@
 import * as pdfjsLib from '../../node_modules/pdfjs-dist/build/pdf.min.mjs';
 import { setLanguage, getLanguage, t } from './i18n.js';
+import * as study from './study.js';
 
 const PDFJS_BASE = new URL('../../node_modules/pdfjs-dist/', import.meta.url).href;
 pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}build/pdf.worker.min.mjs`;
@@ -66,6 +67,7 @@ const state = {
   rtlBook: false, // spread pages read right to left (Arabic books)
   bookmarks: new Set(),
   outline: null, // promise of the document outline
+  annots: study.newAnnotState(), // highlights and notes (study.js)
   reading: false,
   recent: [],
   tabs: [], // open documents; the active one's fields are copied onto state
@@ -104,7 +106,7 @@ async function openPath(filePath) {
 
 // Fields that belong to one open document (one tab). The active tab's
 // values live directly on `state` so the viewer code can use them.
-const TAB_FIELDS = ['doc', 'loadingTask', 'fileName', 'filePath', 'views', 'zoomMode', 'scale', 'current', 'rendered', 'viewMode', 'rtlBook', 'bookmarks', 'outline'];
+const TAB_FIELDS = ['doc', 'loadingTask', 'fileName', 'filePath', 'views', 'zoomMode', 'scale', 'current', 'rendered', 'viewMode', 'rtlBook', 'bookmarks', 'outline', 'annots'];
 let nextTabId = 1;
 
 function activeTab() {
@@ -128,6 +130,7 @@ function emptyTabState() {
   return {
     doc: null, loadingTask: null, fileName: '', filePath: '', views: [], zoomMode: 'width', scale: 1, current: 1,
     rendered: new Set(), viewMode: state.prefs.viewMode, rtlBook: false, bookmarks: new Set(), outline: null,
+    annots: study.newAnnotState(),
   };
 }
 
@@ -265,8 +268,17 @@ async function openData(data, name, filePath = '') {
 }
 
 // Close one tab (the active one by default) and show its neighbour.
-async function closeDocument(tab = activeTab()) {
+async function closeDocument(tab = activeTab(), { force = false } = {}) {
   if (!tab) return;
+  if (tab.id === state.activeId) storeActiveTab();
+  if (!force && tab.annots.dirty) {
+    if (tab.id !== state.activeId) switchTab(tab);
+    const answer = await askUnsaved(t('unsavedBody', { name: tab.fileName }), 'saveYes', 'dontSave');
+    if (answer === 'cancel') return;
+    if (answer === 'save' && !(await saveDocument(tab))) return;
+  }
+  study.closePopover();
+  study.setNoteMode(false);
   if (tab.id !== state.activeId) {
     const index = state.tabs.indexOf(tab);
     state.tabs.splice(index, 1);
@@ -307,6 +319,7 @@ async function destroyTab(tab) {
 
 function renderTabs() {
   storeActiveTab(); // so the active tab's name and path are current
+  const unsaved = state.tabs.filter((tab) => tab.annots.dirty).length;
   const bar = el.tabbar;
   bar.hidden = !state.tabs.length;
   const list = el.tabList;
@@ -319,7 +332,7 @@ function renderTabs() {
       item.title = tab.filePath || tab.fileName;
       const label = document.createElement('button');
       label.className = 'tab-label';
-      label.textContent = tab.fileName;
+      label.textContent = tab.annots.dirty ? `• ${tab.fileName}` : tab.fileName;
       label.addEventListener('click', () => switchTab(tab));
       const close = document.createElement('button');
       close.className = 'tab-close';
@@ -336,11 +349,26 @@ function renderTabs() {
     }),
   );
   list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  window.kiwi.setTabCount(state.tabs.length);
+  window.kiwi.setTabCount(state.tabs.length, unsaved);
 }
 
 // The window is closing with several tabs open: ask first.
-function confirmCloseAll() {
+async function confirmCloseAll() {
+  storeActiveTab();
+  const dirty = state.tabs.filter((tab) => tab.annots.dirty);
+  if (dirty.length) {
+    const answer = await askUnsaved(t('unsavedAllBody', { count: dirty.length }), 'saveAllExit', 'exitNoSave');
+    if (answer === 'cancel') return;
+    if (answer === 'save') {
+      for (const tab of dirty) {
+        if (tab.id !== state.activeId) switchTab(tab);
+        if (!(await saveDocument(tab))) return;
+      }
+    }
+    rememberAllTabs();
+    window.kiwi.closeWindow();
+    return;
+  }
   const d = openDialog('dialog-close-all');
   $('close-all-message').textContent = t('closeAllBody', { count: state.tabs.length });
   d.returnValue = '';
@@ -349,19 +377,82 @@ function confirmCloseAll() {
     'close',
     () => {
       if (d.returnValue !== 'close') return;
-      saveFileState(true);
-      for (const tab of state.tabs) {
-        if (tab.id !== state.activeId && tab.filePath) {
-          window.kiwi.updateFileState(tab.filePath, {
-            page: tab.current, pages: tab.views.length, zoom: tab.zoomMode, viewMode: tab.viewMode,
-            rtlBook: tab.rtlBook, bookmarks: [...tab.bookmarks],
-          });
-        }
-      }
+      rememberAllTabs();
       window.kiwi.closeWindow();
     },
     { once: true },
   );
+}
+
+// Keep the reading position of every open tab.
+function rememberAllTabs() {
+  saveFileState(true);
+  for (const tab of state.tabs) {
+    if (tab.id !== state.activeId && tab.filePath) {
+      window.kiwi.updateFileState(tab.filePath, {
+        page: tab.current, pages: tab.views.length, zoom: tab.zoomMode, viewMode: tab.viewMode,
+        rtlBook: tab.rtlBook, bookmarks: [...tab.bookmarks],
+      });
+    }
+  }
+}
+
+// Unsaved highlights or notes: Save / Don't save / Cancel.
+function askUnsaved(message, yesKey, noKey) {
+  const d = openDialog('dialog-unsaved');
+  $('unsaved-message').textContent = message;
+  $('unsaved-save').textContent = t(yesKey);
+  $('unsaved-discard').textContent = t(noKey);
+  d.returnValue = '';
+  $('unsaved-save').focus();
+  return new Promise((resolve) => {
+    d.addEventListener('close', () => resolve(d.returnValue || 'cancel'), { once: true });
+  });
+}
+
+// ---------------------------------------------------------------- Saving (Study)
+
+// Write the tab's highlights and notes into its PDF. Returns true when saved.
+async function saveDocument(tab = activeTab(), { saveAs = false } = {}) {
+  if (!tab || !tab.doc) return false;
+  if (tab.id === state.activeId) storeActiveTab();
+  study.closePopover();
+  if (!tab.filePath) {
+    showToast(t('saveFailed'));
+    return false;
+  }
+  let outPath = tab.filePath;
+  if (saveAs) {
+    outPath = await window.kiwi.savePdfDialog(t('saveDialogTitle'), tab.filePath);
+    if (!outPath) return false;
+  }
+  const result = await window.kiwi.saveAnnotations(tab.filePath, outPath, study.saveData(tab.annots));
+  if (!result || !result.ok) {
+    const key = result?.error === 'encrypted' ? 'saveEncrypted' : result?.error === 'busy' ? 'saveBusy' : 'saveFailed';
+    showToast(t(key), 7000);
+    return false;
+  }
+  study.markSaved(tab.annots);
+  if (outPath.toLowerCase() !== tab.filePath.toLowerCase()) {
+    // After Save As, the tab works on the new file.
+    tab.filePath = outPath;
+    tab.fileName = outPath.split(/[\/]/).pop();
+    if (tab.id === state.activeId) {
+      state.filePath = tab.filePath;
+      state.fileName = tab.fileName;
+      saveFileState(true);
+    }
+  }
+  showToast(t('saved', { name: tab.fileName }), 2500);
+  annotsChanged();
+  return true;
+}
+
+function annotsChanged() {
+  renderTabs();
+  updateTitle();
+  updateControls();
+  if (!el.sidebar.hidden && state.prefs.sidebarTab === 'notes') renderSidebar();
 }
 
 // ---------------------------------------------------------------- Layout & zoom
@@ -478,6 +569,17 @@ function renderVisible() {
 
 function renderPage(view) {
   if (view.renderedScale === state.scale && (view.canvas || view.task)) return;
+  // Take over the page's highlights and notes before its first drawing.
+  if (!view.studyReady) {
+    if (!view.preparing) {
+      const doc = state.doc;
+      view.preparing = study.preparePage(view, doc, state.annots).finally(() => {
+        view.preparing = null;
+        if (state.doc === doc) scheduleRender();
+      });
+    }
+    return;
+  }
   cancelRender(view);
 
   const scale = state.scale;
@@ -495,6 +597,7 @@ function renderPage(view) {
     canvas,
     viewport,
     transform: outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null,
+    annotationMode: pdfjsLib.AnnotationMode.ENABLE_STORAGE,
   });
   view.task = task;
   view.renderedScale = scale;
@@ -509,6 +612,7 @@ function renderPage(view) {
       view.el.classList.remove('is-loading');
       state.rendered.add(view);
       renderTextLayer(view, viewport);
+      study.renderPageAnnots(view);
       renderLinkLayer(view);
     },
     (err) => {
@@ -640,7 +744,7 @@ function renderLinkLayer(view) {
   if (view.linksRequested) return;
   view.linksRequested = true;
   const doc = state.doc;
-  view.page.getAnnotations({ intent: 'display' }).then(
+  study.pageAnnotations(view).then(
     (annotations) => {
       if (!state.tabs.some((tab) => tab.doc === doc)) return;
       const links = annotations.filter((a) => a.subtype === 'Link' && (a.url || a.dest || a.action));
@@ -753,6 +857,9 @@ function freeFarPages(first, last) {
     }
     v.renderedScale = 0;
     removeTextLayer(v);
+    v.hlLayer?.remove();
+    v.noteLayer?.remove();
+    v.hlLayer = v.noteLayer = null;
     v.el.classList.add('is-loading');
     state.rendered.delete(v);
   }
@@ -985,6 +1092,7 @@ function renderSidebar() {
   if (!state.views.length) return;
   if (tab === 'outline') renderOutline(panel);
   else if (tab === 'thumbs') renderThumbs(panel);
+  else if (tab === 'notes') study.renderNotesList(panel, emptyNote);
   else renderBookmarks(panel);
 }
 
@@ -1066,7 +1174,7 @@ async function drawThumb(button) {
   canvas.width = Math.floor(viewport.width);
   canvas.height = Math.floor(viewport.height);
   try {
-    await view.page.render({ canvas, viewport }).promise;
+    await view.page.render({ canvas, viewport, annotationMode: pdfjsLib.AnnotationMode.ENABLE_STORAGE }).promise;
     if (state.doc === doc) button.querySelector('.thumb-img')?.append(canvas);
   } catch (err) {
     if (err && err.name !== 'RenderingCancelledException') console.error(err);
@@ -1138,6 +1246,13 @@ function updateControls() {
   el.zoomOut.disabled = !hasDoc;
   el.zoomSelect.disabled = !hasDoc;
   $('menu-close').disabled = !hasDoc;
+  $('btn-note').disabled = !hasDoc;
+  $('btn-highlight').disabled = !hasDoc;
+  $('btn-save').disabled = !hasDoc || !state.annots.dirty;
+  $('menu-save').disabled = !hasDoc || !state.annots.dirty;
+  $('menu-save-as').disabled = !hasDoc;
+  for (const id of ['menu-highlight', 'menu-note', 'menu-bookmark']) $(id).disabled = !hasDoc;
+  el.menu.querySelectorAll('[data-panel]').forEach((b) => (b.disabled = !hasDoc));
   updateZoomControls();
 }
 
@@ -1176,7 +1291,8 @@ function updateZoomControls() {
 }
 
 function updateTitle() {
-  window.kiwi.setTitle(state.fileName ? `${state.fileName} — KIWI PDF Reader` : 'KIWI PDF Reader');
+  const dirty = state.annots.dirty ? '• ' : '';
+  window.kiwi.setTitle(state.fileName ? `${dirty}${state.fileName} — KIWI PDF Reader` : 'KIWI PDF Reader');
 }
 
 function setLoading(on) {
@@ -1263,6 +1379,11 @@ function buildShortcutsTable() {
     ['scFirstLast', ['Home'], ['End']],
     ['scGoTo', ['Ctrl', 'G']],
     ['scBookmark', ['Ctrl', 'D']],
+    ['scGroupStudy'],
+    ['scHighlight', ['H']],
+    ['scNote', ['N']],
+    ['scSave', ['Ctrl', 'S']],
+    ['scSaveAs', ['Ctrl', 'Shift', 'S']],
     ['scGroupText'],
     ['scCopy', ['Ctrl', 'C']],
     ['scSelectAll', ['Ctrl', 'A']],
@@ -1394,6 +1515,14 @@ function bindEvents() {
     else if (e.clientY > el.toolbar.offsetHeight + 24 && !anyMenuOpen()) el.toolbar.classList.remove('peek');
   });
   window.addEventListener('beforeunload', () => saveFileState(true));
+  study.initStudy({
+    state, el, $, pdfjsLib, showToast,
+    goToPage: (n) => goToPage(n),
+    onChange: () => {
+      storeActiveTab();
+      annotsChanged();
+    },
+  });
   $('menu-open').addEventListener('click', () => {
     closeMenu();
     chooseAndOpen();
@@ -1407,6 +1536,20 @@ function bindEvents() {
     closeDocument();
   });
   $('menu-default').addEventListener('click', showDefaultAppDialog);
+  $('menu-save').addEventListener('click', () => {
+    closeMenu();
+    saveDocument();
+  });
+  $('menu-save-as').addEventListener('click', () => {
+    closeMenu();
+    saveDocument(activeTab(), { saveAs: true });
+  });
+  $('btn-save').addEventListener('click', () => saveDocument());
+  // Keep the text selection when the button is pressed.
+  $('btn-highlight').addEventListener('mousedown', (e) => e.preventDefault());
+  $('btn-highlight').addEventListener('click', () => study.highlightSelection());
+  $('btn-note').addEventListener('mousedown', (e) => e.preventDefault());
+  $('btn-note').addEventListener('click', () => study.noteAction());
   $('menu-shortcuts').addEventListener('click', () => openDialog('dialog-shortcuts'));
   $('menu-about').addEventListener('click', () => openDialog('dialog-about'));
 
@@ -1480,7 +1623,59 @@ function bindEvents() {
   bindCopy();
   window.kiwi.onOpenFile((filePath) => openPath(filePath));
   window.kiwi.onConfirmClose(confirmCloseAll);
+  window.kiwi.onContextMenu(showContextMenu);
+  window.kiwi.onContextAction(runContextAction);
+  // Menu commands that work on the selected text keep the selection.
+  el.menu.addEventListener('mousedown', (e) => e.preventDefault());
+  $('menu-highlight').addEventListener('click', () => {
+    closeMenu();
+    study.highlightSelection();
+  });
+  $('menu-note').addEventListener('click', () => {
+    closeMenu();
+    study.noteAction();
+  });
+  $('menu-bookmark').addEventListener('click', () => {
+    closeMenu();
+    toggleBookmark();
+  });
+  el.menu.querySelectorAll('[data-panel]').forEach((b) =>
+    b.addEventListener('click', () => {
+      closeMenu();
+      setSidebarTab(b.dataset.panel);
+      if (el.sidebar.hidden) setSidebar(true);
+    }),
+  );
   $('btn-tab-new').addEventListener('click', chooseAndOpen);
+}
+
+// Right-click on the document: highlight and note commands, then copy.
+let contextPoint = null;
+function showContextMenu(point) {
+  contextPoint = point;
+  const items = [];
+  const onPage = document.elementFromPoint(point.x, point.y)?.closest('.pages .page');
+  const sel = window.getSelection();
+  if (study.hasPageSelection()) {
+    items.push({ id: 'highlight', label: t('highlightSelection'), accelerator: 'H' });
+    items.push({ id: 'note-selection', label: t('highlightWithNote'), accelerator: 'N' });
+    items.push({ type: 'separator' });
+    items.push({ id: 'copy', label: t('copy'), accelerator: 'CmdOrCtrl+C' });
+  } else if (sel && !sel.isCollapsed && sel.toString().trim()) {
+    items.push({ id: 'copy', label: t('copy'), accelerator: 'CmdOrCtrl+C' });
+  } else if (onPage) {
+    items.push({ id: 'note-here', label: t('addNoteHere') });
+    items.push({ type: 'separator' });
+    items.push({ id: 'bookmark', label: t('bookmarkPage'), accelerator: 'CmdOrCtrl+D' });
+  }
+  if (items.length) window.kiwi.showContextMenu(items);
+}
+
+function runContextAction(id) {
+  if (id === 'highlight') study.highlightSelection();
+  else if (id === 'note-selection') study.noteAction();
+  else if (id === 'note-here' && contextPoint) study.addNoteAtPoint(contextPoint.x, contextPoint.y);
+  else if (id === 'bookmark') toggleBookmark();
 }
 
 // In single-page view, scrolling past the end of a page turns it.
@@ -1516,7 +1711,7 @@ function onKeyDown(e) {
   if (document.querySelector('dialog[open]')) return; // dialogs handle their own keys
   const ctrl = e.ctrlKey || e.metaKey;
   const target = e.target;
-  const typing = target instanceof HTMLInputElement || target instanceof HTMLSelectElement;
+  const typing = target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
   const hasDoc = state.views.length > 0;
   // Left/right arrows follow the book's direction in two-page view and
   // the interface direction otherwise.
@@ -1533,6 +1728,7 @@ function onKeyDown(e) {
     btn.focus();
     return handled();
   }
+  if (e.key === 'Escape' && study.isNoteMode()) return handled(), study.setNoteMode(false);
   if (e.key === 'Escape' && state.reading) return handled(), setReading(false);
 
   if (ctrl) {
@@ -1551,6 +1747,7 @@ function onKeyDown(e) {
     if (k === '2' || e.code === 'Numpad2') return handled(), setZoom('page');
     if (k === '3' || e.code === 'Numpad3') return handled(), setViewMode(state.viewMode === 'spread' ? 'continuous' : 'spread');
     if (k === 'd') return handled(), toggleBookmark();
+    if (k === 's' || e.code === 'KeyS') return handled(), saveDocument(activeTab(), { saveAs: e.shiftKey });
     if (k === 'a' && !typing) {
       handled();
       selectAllText();
@@ -1569,6 +1766,8 @@ function onKeyDown(e) {
   if (e.key === 'F5' && hasDoc) return handled(), setReading(!state.reading);
   if (e.key === 'F1' || (e.key === '?' && !typing)) return handled(), openDialog('dialog-shortcuts');
   if (typing || !hasDoc) return;
+  if (!e.altKey && e.code === 'KeyH') return handled(), study.highlightSelection();
+  if (!e.altKey && e.code === 'KeyN') return handled(), study.noteAction();
 
   switch (e.key) {
     case 'PageDown':

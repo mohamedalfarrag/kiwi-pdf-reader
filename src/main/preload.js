@@ -21,7 +21,12 @@ contextBridge.exposeInMainWorld('kiwi', {
   // Path of a file dropped onto the window.
   pathForFile: (file) => webUtils.getPathForFile(file),
   onOpenFile: (callback) => ipcRenderer.on('open-file', (_e, filePath) => callback(filePath)),
-  setTabCount: (count) => ipcRenderer.invoke('tabs:set-count', count),
+  setTabCount: (count, unsaved) => ipcRenderer.invoke('tabs:set-count', count, unsaved),
+  savePdfDialog: (title, defaultPath) => ipcRenderer.invoke('dialog:save-pdf', title, defaultPath),
+  saveAnnotations: (sourcePath, outPath, data) => ipcRenderer.invoke('annotations:save', sourcePath, outPath, data),
   closeWindow: () => ipcRenderer.invoke('window:close'),
+  onContextMenu: (callback) => ipcRenderer.on('context-menu', (_e, point) => callback(point)),
+  showContextMenu: (items) => ipcRenderer.invoke('context-menu:show', items),
+  onContextAction: (callback) => ipcRenderer.on('context-action', (_e, id) => callback(id)),
   onConfirmClose: (callback) => ipcRenderer.on('confirm-close', () => callback()),
 });
