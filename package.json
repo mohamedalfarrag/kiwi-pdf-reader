@@ -1,0 +1,87 @@
+{
+  "name": "kiwi-pdf-reader",
+  "productName": "KIWI PDF Reader",
+  "version": "1.0.0",
+  "description": "A simple, lightweight, open-source PDF reader for Windows with Arabic and English interfaces.",
+  "main": "src/main/main.js",
+  "author": "KIWI PDF Reader contributors",
+  "license": "MIT",
+  "homepage": "https://github.com/OWNER/kiwi-pdf-reader",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/OWNER/kiwi-pdf-reader.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "icons": "node scripts/make-icons.js",
+    "fonts": "node scripts/copy-fonts.js",
+    "pack": "electron-builder --win --dir",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  },
+  "devDependencies": {
+    "@fontsource/poppins": "5.3.1",
+    "@fontsource/tajawal": "5.3.1",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "png-to-ico": "3.0.2",
+    "sharp": "0.35.6"
+  },
+  "build": {
+    "appId": "io.github.kiwipdfreader",
+    "productName": "KIWI PDF Reader",
+    "executableName": "KIWI",
+    "copyright": "Copyright (c) 2026 KIWI PDF Reader contributors",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "LICENSE",
+      "!**/*.map",
+      "!node_modules/@napi-rs/**",
+      "!node_modules/pdfjs-dist/{legacy,web,types,image_decoders}/**",
+      "!node_modules/pdfjs-dist/build/{pdf,pdf.worker,pdf.sandbox,pdf.renderer}.mjs",
+      "!node_modules/pdfjs-dist/*.md",
+      "!node_modules/pdfjs-dist/webpack.mjs"
+    ],
+    "electronLanguages": [
+      "en-US",
+      "ar"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "KIWI PDF Reader",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "include": "build/installer.nsh",
+      "artifactName": "KIWI-PDF-Reader-Setup-${version}.${ext}"
+    },
+    "extraResources": [
+      {
+        "from": "build/file-pdf.ico",
+        "to": "file-pdf.ico"
+      }
+    ]
+  }
+}

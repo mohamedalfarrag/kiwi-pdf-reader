@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>KIWI PDF Reader</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Toolbar -->
+  <header class="toolbar" role="toolbar">
+    <div class="toolbar-group brand">
+      <img src="assets/kiwi-mark.png" alt="" class="brand-mark" draggable="false">
+      <span class="brand-name">KIWI</span>
+      <button class="btn btn-primary" id="btn-open" data-i18n-title="open" data-shortcut="Ctrl+O">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span data-i18n="open"></span>
+      </button>
+    </div>
+
+    <div class="toolbar-group nav" id="nav-group">
+      <button class="btn btn-icon flip-rtl" id="btn-prev" data-i18n-title="prevPage" data-shortcut="PageUp">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <label class="page-field">
+        <span class="visually-hidden" data-i18n="pageNumber"></span>
+        <input id="page-input" type="text" inputmode="numeric" autocomplete="off" value="–">
+      </label>
+      <span class="page-total" id="page-total"></span>
+      <button class="btn btn-icon flip-rtl" id="btn-next" data-i18n-title="nextPage" data-shortcut="PageDown">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="toolbar-group zoom" id="zoom-group">
+      <button class="btn btn-icon" id="btn-zoom-out" data-i18n-title="zoomOut" data-shortcut="Ctrl+-">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg>
+      </button>
+      <select id="zoom-select" data-i18n-title="zoom">
+        <option value="width" data-i18n="fitWidth"></option>
+        <option value="page" data-i18n="fitPage"></option>
+        <option value="0.5">50%</option>
+        <option value="0.75">75%</option>
+        <option value="1">100%</option>
+        <option value="1.25">125%</option>
+        <option value="1.5">150%</option>
+        <option value="2">200%</option>
+        <option value="3">300%</option>
+        <option value="4">400%</option>
+        <option value="custom" id="zoom-custom" hidden></option>
+      </select>
+      <button class="btn btn-icon" id="btn-zoom-in" data-i18n-title="zoomIn" data-shortcut="Ctrl++">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/></svg>
+      </button>
+    </div>
+
+    <div class="toolbar-group end">
+      <button class="btn btn-lang" id="btn-lang" data-i18n-title="switchLanguage" data-shortcut="Ctrl+Shift+L">
+        <span data-i18n="otherLanguage"></span>
+      </button>
+      <div class="menu-wrap">
+        <button class="btn btn-icon" id="btn-menu" data-i18n-title="more" aria-haspopup="true" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/></svg>
+        </button>
+        <div class="menu" id="menu" role="menu" hidden>
+          <button role="menuitem" id="menu-fullscreen"><span data-i18n="fullscreen"></span><kbd>F11</kbd></button>
+          <button role="menuitem" id="menu-close"><span data-i18n="closeDocument"></span><kbd>Ctrl+W</kbd></button>
+          <hr>
+          <button role="menuitem" id="menu-default"><span data-i18n="setDefault"></span></button>
+          <button role="menuitem" id="menu-shortcuts"><span data-i18n="shortcuts"></span><kbd>F1</kbd></button>
+          <button role="menuitem" id="menu-about"><span data-i18n="about"></span></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Viewer -->
+  <main id="viewer-container" class="viewer-container" tabindex="0">
+    <section class="welcome" id="welcome">
+      <img src="assets/kiwi-logo.svg" alt="KIWI PDF Reader" class="welcome-logo" draggable="false">
+      <p class="welcome-tagline" data-i18n="tagline"></p>
+      <button class="btn btn-primary btn-large" id="btn-open-welcome">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span data-i18n="openPdf"></span>
+      </button>
+      <p class="welcome-hint" data-i18n="dropHint"></p>
+    </section>
+    <div class="pages" id="pages" hidden></div>
+    <div class="loading" id="loading" hidden><span class="spinner"></span><span data-i18n="loading"></span></div>
+  </main>
+
+  <div class="drop-overlay" id="drop-overlay" hidden><div data-i18n="dropHere"></div></div>
+
+  <!-- Default app (first launch) -->
+  <dialog class="dialog" id="dialog-default">
+    <img src="assets/kiwi-mark.png" alt="" class="dialog-mark">
+    <h2 data-i18n="defaultTitle"></h2>
+    <p data-i18n="defaultBody"></p>
+    <p class="dialog-note" data-i18n="defaultNote"></p>
+    <div class="dialog-actions">
+      <button class="btn btn-primary" id="default-yes" data-i18n="defaultYes"></button>
+      <button class="btn" id="default-later" data-i18n="defaultLater"></button>
+      <button class="btn btn-ghost" id="default-no" data-i18n="defaultNo"></button>
+    </div>
+  </dialog>
+
+  <!-- Password -->
+  <dialog class="dialog" id="dialog-password">
+    <form method="dialog" id="password-form">
+      <h2 data-i18n="passwordTitle"></h2>
+      <p id="password-message" data-i18n="passwordBody"></p>
+      <input type="password" id="password-input" autocomplete="off" dir="ltr">
+      <div class="dialog-actions">
+        <button class="btn btn-primary" value="ok" data-i18n="ok"></button>
+        <button class="btn" value="cancel" formnovalidate data-i18n="cancel"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Shortcuts -->
+  <dialog class="dialog dialog-wide" id="dialog-shortcuts">
+    <h2 data-i18n="shortcuts"></h2>
+    <table class="shortcuts-table" id="shortcuts-table"></table>
+    <div class="dialog-actions">
+      <button class="btn btn-primary" data-close data-i18n="close"></button>
+    </div>
+  </dialog>
+
+  <!-- About -->
+  <dialog class="dialog" id="dialog-about">
+    <img src="assets/kiwi-logo.svg" alt="KIWI PDF Reader" class="about-logo">
+    <p id="about-version"></p>
+    <p data-i18n="aboutBody"></p>
+    <div class="dialog-actions">
+      <button class="btn btn-primary" data-close data-i18n="close"></button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

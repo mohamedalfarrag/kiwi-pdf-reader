@@ -1,0 +1,43 @@
+﻿# Dependencies
+node_modules/
+
+# Build output (electron-builder)
+dist/
+out/
+*.blockmap
+
+# Developer screenshots (scripts/screenshot.js)
+/screenshots/
+
+# Logs and caches
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm/
+.eslintcache
+*.log
+
+# Environment and secrets
+.env
+.env.*
+*.pfx
+*.p12
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Claude Code local files
+.claude/settings.local.json
+
+# Original design files delivered by the designer. Clean copies live in
+# brand/ and are what the project uses.
+/PNG/
+/SVG/
+/Kiwi Pdf reader*.pdf
+/Kiwi Pdf reader*.ai

@@ -1,0 +1,164 @@
+<p align="center">
+  <img src="brand/logo/kiwi-logo-horizontal.png" alt="KIWI PDF Reader" width="420">
+</p>
+
+<p align="center">
+  A simple, lightweight, open-source PDF reader for Windows, in Arabic and English.<br>
+  <a href="README.ar.md">اقرأ بالعربية</a>
+</p>
+
+---
+
+![KIWI reading a PDF](docs/screenshots/reading-en.png)
+
+## Features
+
+- Open and read PDF files, including Arabic documents (powered by Mozilla's PDF.js).
+- Zoom in and out, fit to width, fit to page, or pick a zoom level.
+- Previous / next buttons and a page number field, with the current page and the total page count.
+- Smooth mouse-wheel scrolling through all pages; Ctrl + wheel to zoom.
+- Keyboard shortcuts for common actions (press **F1** in the app to see them all).
+- Interface in **English** and **Arabic**, with a proper left-to-right and right-to-left layout.
+- Open files from the Open button, by drag and drop, from Explorer's "Open with", or by double-click once KIWI is your default PDF app.
+- On first launch, KIWI politely offers to become your default PDF app. It never changes the default without your consent (see [Default PDF app](#default-pdf-app)).
+
+| English | العربية |
+| --- | --- |
+| ![Welcome screen in English](docs/screenshots/welcome-en.png) | ![Welcome screen in Arabic](docs/screenshots/welcome-ar.png) |
+
+### Keyboard shortcuts
+
+| Action | Shortcut |
+| --- | --- |
+| Open a file | `Ctrl+O` |
+| Close the document | `Ctrl+W` |
+| Next / previous page | `PageDown` / `PageUp`, `→` / `←` (mirrored in Arabic) |
+| First / last page | `Home` / `End` |
+| Go to page number | `Ctrl+G` |
+| Zoom in / out | `Ctrl++` / `Ctrl+-`, or `Ctrl` + mouse wheel |
+| Actual size (100%) | `Ctrl+0` |
+| Fit width / fit page | `Ctrl+1` / `Ctrl+2` |
+| Full screen | `F11` |
+| Switch language | `Ctrl+Shift+L` |
+| Show shortcuts | `F1` |
+
+## Install (users)
+
+1. Go to the [Releases](../../releases) page.
+2. Download `KIWI-PDF-Reader-Setup-<version>.exe`.
+3. Run it and follow the steps. No administrator rights are needed for a per-user install.
+
+> The installer is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Click **More info**, then **Run anyway**. See [Code signing](docs/RELEASING.md#code-signing) for how to sign it.
+
+## Technology choices
+
+| Need | Choice | Why |
+| --- | --- | --- |
+| Desktop app on Windows | [Electron](https://www.electronjs.org/) | Mature, well documented, and builds reliably on Windows and in GitHub Actions. Its Chromium engine handles Arabic shaping, bidirectional text and RTL layout out of the box. |
+| PDF rendering | [PDF.js](https://mozilla.github.io/pdf.js/) (`pdfjs-dist`) | Mozilla's open-source engine used by Firefox. Renders embedded Arabic fonts correctly and ships the CMaps and standard fonts needed for older PDFs. |
+| Installer | [electron-builder](https://www.electron.build/) (NSIS) | Produces a standard Windows `.exe` installer with Start-menu and desktop shortcuts and an uninstaller, and lets us register KIWI as a PDF app with a small custom script. |
+| Interface fonts | Poppins (Latin) and Tajawal (Arabic) | Both under the SIL Open Font License, so they can be bundled. Poppins is the brand's secondary font; Tajawal pairs well with it for Arabic. |
+
+**Trade-off:** Electron bundles a browser engine, so the installer is about 110 MB. A lighter option such as Tauri needs a Rust toolchain and Visual Studio build tools; Electron was chosen so that anyone with Node.js can build the project.
+
+## Develop
+
+### Requirements
+
+- Windows 10 or 11
+- [Node.js](https://nodejs.org/) 24 LTS (see `.nvmrc`) with npm
+- Git
+
+### Get started
+
+```powershell
+git clone https://github.com/OWNER/kiwi-pdf-reader.git
+cd kiwi-pdf-reader
+npm ci
+npm start
+```
+
+`npm start` opens KIWI in development mode. To open a file directly: `npm start -- "C:\path\to\file.pdf"`.
+
+### Build the installer
+
+```powershell
+npm run dist
+```
+
+The installer is written to `dist\KIWI-PDF-Reader-Setup-<version>.exe`. `npm run pack` builds an unpacked app in `dist\win-unpacked\` without an installer, which is faster for testing.
+
+### Troubleshooting
+
+- **`npm start` says Electron failed to install:** newer npm versions can skip package install scripts. Run `node node_modules/electron/install.js` once, then `npm start` again.
+- **The build fails with a code-signing error:** set `CSC_IDENTITY_AUTO_DISCOVERY=false` (PowerShell: `$env:CSC_IDENTITY_AUTO_DISCOVERY="false"`) before `npm run dist`.
+
+### Other scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run icons` | Regenerates `build/icon.ico`, `build/file-pdf.ico` and the in-app logo from `brand/logo/kiwi-logo-horizontal.svg`. |
+| `npm run fonts` | Copies the Poppins and Tajawal font files from `node_modules` into `src/renderer/assets/fonts`. |
+| `npx electron scripts/screenshot.js [file.pdf]` | Launches KIWI, runs scripted UI steps and saves screenshots (handy for checking RTL layouts). |
+
+## Project structure
+
+```
+.
+├── .github/workflows/   # CI: build on every push, release on version tags
+├── brand/               # Logo files, brand guide and source design files
+├── build/               # Installer resources: icons and installer.nsh
+├── docs/                # Release guide and screenshots
+├── scripts/             # Icon, font and screenshot helper scripts
+├── src/
+│   ├── main/            # Electron main process
+│   │   ├── main.js          # Window, file opening, IPC, single instance
+│   │   ├── preload.js       # Safe bridge between the UI and the main process
+│   │   ├── default-app.js   # Opens Windows "Default apps" settings (never changes them)
+│   │   └── settings.js      # Small JSON settings file in %APPDATA%
+│   └── renderer/        # The interface (HTML, CSS, JS)
+│       ├── app.js           # Viewer: rendering, zoom, navigation, shortcuts
+│       ├── i18n.js          # English and Arabic text
+│       ├── index.html
+│       ├── styles.css       # Kiwi colours, RTL/LTR layout
+│       └── assets/          # Logo and fonts
+├── LICENSE
+└── package.json         # Scripts, dependencies and electron-builder settings
+```
+
+## Default PDF app
+
+Since Windows 10, an app cannot make itself the default for a file type: the person has to choose it in **Settings > Apps > Default apps**. KIWI follows that rule:
+
+- The installer only registers KIWI as an app that *can* open PDFs, so it appears in **Open with** and in **Default apps**. It does not change the current default (see `build/installer.nsh`).
+- On first launch KIWI asks whether you would like to make it the default. If you say yes, it opens the Default apps page in Windows Settings, where you confirm the choice yourself. "Ask me later" asks again next time; "No, thanks" never asks again.
+- You can do this any time from the **⋮** menu: *Make KIWI the default PDF app…*
+
+## Brand
+
+Colours and fonts from the KIWI brand guide (`brand/source/kiwi-brand-guide.pdf`). See [brand/README.md](brand/README.md).
+
+| Colour | Hex |
+| --- | --- |
+| Kiwi brown | `#85603C` |
+| Kiwi green | `#9FC651` |
+| Light green | `#BCD471` |
+| Dark green | `#82A440` |
+| Cream | `#F7EFC8` |
+| Ink | `#1C1C1C` |
+
+## Releasing
+
+See [docs/RELEASING.md](docs/RELEASING.md). In short: bump the version in `package.json`, commit, then push a tag such as `v1.0.1`. GitHub Actions builds the installer and publishes a release with it attached.
+
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+KIWI PDF Reader is released under the [MIT License](LICENSE).
+
+The MIT License was chosen because it is short, widely understood and permissive: anyone may use, modify and redistribute KIWI, including in other projects, as long as the copyright notice is kept. It is compatible with the licenses of everything KIWI bundles: Electron (MIT), PDF.js (Apache-2.0) and the Poppins and Tajawal fonts (SIL Open Font License 1.1, see `src/renderer/assets/fonts`).
+
+The KIWI name and logo are the project's brand assets; please don't use them to promote a different product.

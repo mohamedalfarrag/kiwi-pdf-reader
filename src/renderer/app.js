@@ -1,0 +1,742 @@
+import * as pdfjsLib from '../../node_modules/pdfjs-dist/build/pdf.min.mjs';
+import { setLanguage, getLanguage, t } from './i18n.js';
+
+const PDFJS_BASE = new URL('../../node_modules/pdfjs-dist/', import.meta.url).href;
+pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}build/pdf.worker.min.mjs`;
+
+// 100% zoom shows the page at its real printed size (PDF points -> CSS px).
+const CSS_UNITS = 96 / 72;
+const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
+const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 6;
+const PAGE_GAP = 16;
+const PAGES_PADDING_X = 40; // left + right padding of .pages
+const MAX_RENDERED_PAGES = 12; // free memory of pages far from view
+const MAX_CANVAS_PIXELS = 16_777_216;
+
+const $ = (id) => document.getElementById(id);
+const el = {
+  container: $('viewer-container'),
+  pages: $('pages'),
+  welcome: $('welcome'),
+  loading: $('loading'),
+  pageInput: $('page-input'),
+  pageTotal: $('page-total'),
+  prev: $('btn-prev'),
+  next: $('btn-next'),
+  zoomIn: $('btn-zoom-in'),
+  zoomOut: $('btn-zoom-out'),
+  zoomSelect: $('zoom-select'),
+  zoomCustom: $('zoom-custom'),
+  open: $('btn-open'),
+  openWelcome: $('btn-open-welcome'),
+  lang: $('btn-lang'),
+  menuBtn: $('btn-menu'),
+  menu: $('menu'),
+  dropOverlay: $('drop-overlay'),
+  toast: $('toast'),
+};
+
+const state = {
+  doc: null,
+  loadingTask: null,
+  fileName: '',
+  views: [], // { el, width, height, canvas, renderedScale, task, page }
+  zoomMode: 'width', // 'width' | 'page' | number
+  scale: 1,
+  current: 1,
+  rendered: new Set(),
+  version: '',
+};
+
+// ---------------------------------------------------------------- Opening
+
+async function chooseAndOpen() {
+  const filePath = await window.kiwi.openPdfDialog(t('openDialogTitle'));
+  if (filePath) openPath(filePath);
+}
+
+async function openPath(filePath) {
+  if (!/\.pdf$/i.test(filePath)) {
+    showToast(t('errorNotPdf'));
+    return;
+  }
+  setLoading(true);
+  try {
+    const file = await window.kiwi.readFile(filePath);
+    await openData(file.data, file.name);
+  } catch (err) {
+    console.error(err);
+    setLoading(false);
+    if (err && err.name === 'KiwiCancelled') return;
+    showToast(t('errorOpen'));
+  }
+}
+
+async function openData(data, name) {
+  await closeDocument();
+  setLoading(true);
+
+  const task = pdfjsLib.getDocument({
+    data,
+    cMapUrl: `${PDFJS_BASE}cmaps/`,
+    cMapPacked: true,
+    standardFontDataUrl: `${PDFJS_BASE}standard_fonts/`,
+    wasmUrl: `${PDFJS_BASE}wasm/`,
+    iccUrl: `${PDFJS_BASE}iccs/`,
+    isEvalSupported: false,
+    enableXfa: false,
+  });
+  state.loadingTask = task;
+  task.onPassword = (updatePassword, reason) => {
+    askPassword(reason === pdfjsLib.PasswordResponses.INCORRECT_PASSWORD).then((pw) => {
+      if (pw === null) {
+        task.destroy();
+      } else {
+        updatePassword(pw);
+      }
+    });
+  };
+
+  let doc;
+  try {
+    doc = await task.promise;
+  } catch (err) {
+    state.loadingTask = null;
+    if (task.destroyed) {
+      const cancelled = new Error('cancelled');
+      cancelled.name = 'KiwiCancelled';
+      throw cancelled;
+    }
+    throw err;
+  }
+
+  state.doc = doc;
+  state.fileName = name;
+
+  // Read every page size first so the scroll height is right from the start.
+  const views = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i);
+    const vp = page.getViewport({ scale: 1 });
+    const pageEl = document.createElement('div');
+    pageEl.className = 'page is-loading';
+    pageEl.dataset.page = String(i);
+    views.push({ el: pageEl, width: vp.width, height: vp.height, canvas: null, renderedScale: 0, task: null, page });
+  }
+  state.views = views;
+  el.pages.replaceChildren(...views.map((v) => v.el));
+
+  el.welcome.hidden = true;
+  el.pages.hidden = false;
+  setLoading(false);
+
+  state.zoomMode = 'width';
+  state.current = 1;
+  applyZoom({ keepPosition: false });
+  el.container.scrollTop = 0;
+  el.container.focus();
+  updateTitle();
+  updateControls();
+}
+
+async function closeDocument() {
+  for (const v of state.views) cancelRender(v);
+  state.views = [];
+  state.rendered.clear();
+  el.pages.replaceChildren();
+  el.pages.hidden = true;
+  el.welcome.hidden = false;
+  if (state.loadingTask) {
+    const task = state.loadingTask;
+    state.loadingTask = null;
+    await task.destroy().catch(() => {});
+  }
+  state.doc = null;
+  state.fileName = '';
+  state.current = 1;
+  updateTitle();
+  updateControls();
+}
+
+// ---------------------------------------------------------------- Layout & zoom
+
+function fitScale(mode) {
+  if (!state.views.length) return 1;
+  const availW = el.container.clientWidth - PAGES_PADDING_X - 2;
+  const ref = state.views[state.current - 1] || state.views[0];
+  const maxW = Math.max(...state.views.map((v) => v.width));
+  const widthScale = availW / (maxW * CSS_UNITS);
+  if (mode === 'width') return clampZoom(widthScale);
+  const availH = el.container.clientHeight - PAGE_GAP * 2;
+  const pageScale = Math.min(availW / (ref.width * CSS_UNITS), availH / (ref.height * CSS_UNITS));
+  return clampZoom(pageScale);
+}
+
+function clampZoom(z) {
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+}
+
+function setZoom(mode) {
+  state.zoomMode = typeof mode === 'number' ? clampZoom(mode) : mode;
+  applyZoom({ keepPosition: true });
+}
+
+function applyZoom({ keepPosition }) {
+  if (!state.views.length) {
+    updateZoomControls();
+    return;
+  }
+  // Remember where we are inside the current page.
+  const cur = state.views[state.current - 1];
+  const relative = keepPosition && cur
+    ? (el.container.scrollTop - cur.el.offsetTop) / Math.max(1, cur.el.offsetHeight)
+    : 0;
+  const relativeX = el.container.scrollWidth > el.container.clientWidth
+    ? (el.container.scrollLeft + el.container.clientWidth / 2) / el.container.scrollWidth
+    : 0.5;
+
+  state.scale = typeof state.zoomMode === 'number' ? state.zoomMode : fitScale(state.zoomMode);
+  for (const v of state.views) {
+    v.el.style.width = `${Math.floor(v.width * state.scale * CSS_UNITS)}px`;
+    v.el.style.height = `${Math.floor(v.height * state.scale * CSS_UNITS)}px`;
+  }
+
+  if (keepPosition && cur) {
+    el.container.scrollTop = cur.el.offsetTop + relative * cur.el.offsetHeight;
+    el.container.scrollLeft = relativeX * el.container.scrollWidth - el.container.clientWidth / 2;
+  }
+  updateZoomControls();
+  scheduleRender();
+}
+
+function stepZoom(direction) {
+  const s = state.scale;
+  let next;
+  if (direction > 0) next = ZOOM_STEPS.find((z) => z > s + 0.001) ?? MAX_ZOOM;
+  else next = [...ZOOM_STEPS].reverse().find((z) => z < s - 0.001) ?? MIN_ZOOM;
+  setZoom(next);
+}
+
+// ---------------------------------------------------------------- Rendering
+
+let renderQueued = false;
+function scheduleRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => {
+    renderQueued = false;
+    updateCurrentPage();
+    renderVisible();
+  });
+}
+
+function visibleRange() {
+  const top = el.container.scrollTop;
+  const bottom = top + el.container.clientHeight;
+  const views = state.views;
+  // Binary search for the first page whose bottom is below the viewport top.
+  let lo = 0;
+  let hi = views.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    const v = views[mid].el;
+    if (v.offsetTop + v.offsetHeight < top) lo = mid + 1;
+    else hi = mid;
+  }
+  let last = lo;
+  while (last + 1 < views.length && views[last + 1].el.offsetTop < bottom) last++;
+  return [lo, last];
+}
+
+function renderVisible() {
+  if (!state.views.length) return;
+  const [first, last] = visibleRange();
+  const wanted = [];
+  for (let i = first; i <= last; i++) wanted.push(i);
+  // Pre-render one page before and after for smooth scrolling.
+  if (last + 1 < state.views.length) wanted.push(last + 1);
+  if (first - 1 >= 0) wanted.push(first - 1);
+  for (const i of wanted) renderPage(state.views[i]);
+  freeFarPages(first, last);
+}
+
+function renderPage(view) {
+  if (view.renderedScale === state.scale && (view.canvas || view.task)) return;
+  cancelRender(view);
+
+  const scale = state.scale;
+  const viewport = view.page.getViewport({ scale: scale * CSS_UNITS });
+  let outputScale = window.devicePixelRatio || 1;
+  const pixels = viewport.width * viewport.height * outputScale * outputScale;
+  if (pixels > MAX_CANVAS_PIXELS) outputScale = Math.sqrt(MAX_CANVAS_PIXELS / (viewport.width * viewport.height));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.floor(viewport.width * outputScale);
+  canvas.height = Math.floor(viewport.height * outputScale);
+  canvas.setAttribute('aria-label', `${t('pageNumber')} ${view.el.dataset.page}`);
+
+  const task = view.page.render({
+    canvas,
+    viewport,
+    transform: outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null,
+  });
+  view.task = task;
+  view.renderedScale = scale;
+
+  task.promise.then(
+    () => {
+      if (view.task !== task) return;
+      view.task = null;
+      if (view.canvas) view.canvas.remove();
+      view.canvas = canvas;
+      view.el.appendChild(canvas);
+      view.el.classList.remove('is-loading');
+      state.rendered.add(view);
+    },
+    (err) => {
+      if (view.task === task) {
+        view.task = null;
+        view.renderedScale = 0;
+      }
+      if (err && err.name !== 'RenderingCancelledException') console.error(err);
+    },
+  );
+}
+
+function cancelRender(view) {
+  if (view.task) {
+    view.task.cancel();
+    view.task = null;
+  }
+}
+
+function freeFarPages(first, last) {
+  if (state.rendered.size <= MAX_RENDERED_PAGES) return;
+  const center = (first + last) / 2;
+  const sorted = [...state.rendered].sort(
+    (a, b) => Math.abs(state.views.indexOf(b) - center) - Math.abs(state.views.indexOf(a) - center),
+  );
+  while (state.rendered.size > MAX_RENDERED_PAGES && sorted.length) {
+    const v = sorted.shift();
+    const idx = state.views.indexOf(v);
+    if (idx >= first - 1 && idx <= last + 1) continue;
+    cancelRender(v);
+    if (v.canvas) {
+      v.canvas.width = 0;
+      v.canvas.height = 0;
+      v.canvas.remove();
+      v.canvas = null;
+    }
+    v.renderedScale = 0;
+    v.el.classList.add('is-loading');
+    state.rendered.delete(v);
+  }
+}
+
+// ---------------------------------------------------------------- Navigation
+
+function updateCurrentPage() {
+  if (!state.views.length) return;
+  const line = el.container.scrollTop + el.container.clientHeight * 0.35;
+  let page = 1;
+  for (let i = 0; i < state.views.length; i++) {
+    if (state.views[i].el.offsetTop <= line) page = i + 1;
+    else break;
+  }
+  // At the very bottom, the last page is the current one.
+  if (el.container.scrollTop + el.container.clientHeight >= el.container.scrollHeight - 2) {
+    page = state.views.length;
+  }
+  if (page !== state.current) {
+    state.current = page;
+    updateControls();
+  }
+}
+
+function goToPage(n) {
+  if (!state.views.length) return;
+  const page = Math.min(state.views.length, Math.max(1, Math.round(n)));
+  const v = state.views[page - 1];
+  el.container.scrollTop = v.el.offsetTop - PAGE_GAP;
+  state.current = page;
+  updateControls();
+  scheduleRender();
+}
+
+// ---------------------------------------------------------------- UI state
+
+function updateControls() {
+  const hasDoc = state.views.length > 0;
+  const total = state.views.length;
+  if (document.activeElement !== el.pageInput) {
+    el.pageInput.value = hasDoc ? String(state.current) : '–';
+  }
+  el.pageInput.disabled = !hasDoc;
+  el.pageTotal.textContent = hasDoc ? t('ofTotal', { total }) : '';
+  el.prev.disabled = !hasDoc || state.current <= 1;
+  el.next.disabled = !hasDoc || state.current >= total;
+  el.zoomIn.disabled = !hasDoc;
+  el.zoomOut.disabled = !hasDoc;
+  el.zoomSelect.disabled = !hasDoc;
+  $('menu-close').disabled = !hasDoc;
+  updateZoomControls();
+}
+
+function updateZoomControls() {
+  const mode = state.zoomMode;
+  if (typeof mode === 'number') {
+    const match = [...el.zoomSelect.options].find((o) => Number(o.value) && Math.abs(Number(o.value) - mode) < 0.001);
+    if (match) {
+      el.zoomSelect.value = match.value;
+      el.zoomCustom.hidden = true;
+    } else {
+      el.zoomCustom.hidden = false;
+      el.zoomCustom.textContent = `${Math.round(mode * 100)}%`;
+      el.zoomSelect.value = 'custom';
+    }
+  } else {
+    el.zoomCustom.hidden = true;
+    el.zoomSelect.value = mode;
+  }
+  if (state.views.length) {
+    el.zoomIn.disabled = state.scale >= MAX_ZOOM - 0.001;
+    el.zoomOut.disabled = state.scale <= MIN_ZOOM + 0.001;
+  }
+}
+
+function updateTitle() {
+  window.kiwi.setTitle(state.fileName ? `${state.fileName} — KIWI PDF Reader` : 'KIWI PDF Reader');
+}
+
+function setLoading(on) {
+  el.loading.hidden = !on;
+}
+
+let toastTimer = null;
+function showToast(message, ms = 4500) {
+  el.toast.textContent = message;
+  el.toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.toast.hidden = true), ms);
+}
+
+function applyLanguage(lang) {
+  setLanguage(lang);
+  buildShortcutsTable();
+  updateControls();
+  if (state.version) $('about-version').textContent = t('version', { version: state.version });
+}
+
+// ---------------------------------------------------------------- Dialogs
+
+function openDialog(id) {
+  closeMenu();
+  const d = $(id);
+  if (!d.open) d.showModal();
+  return d;
+}
+
+function askPassword(wrong) {
+  setLoading(false);
+  const d = openDialog('dialog-password');
+  const input = $('password-input');
+  $('password-message').textContent = wrong ? t('passwordWrong') : t('passwordBody');
+  input.value = '';
+  d.returnValue = '';
+  input.focus();
+  return new Promise((resolve) => {
+    d.addEventListener(
+      'close',
+      () => {
+        const value = d.returnValue === 'ok' ? input.value : null;
+        input.value = '';
+        if (value !== null) setLoading(true);
+        resolve(value);
+      },
+      { once: true },
+    );
+  });
+}
+
+function showDefaultAppDialog() {
+  openDialog('dialog-default');
+  $('default-yes').focus();
+}
+
+async function answerDefaultApp(answer) {
+  $('dialog-default').close();
+  await window.kiwi.answerDefaultApp(answer);
+  if (answer === 'yes') {
+    const ok = await window.kiwi.openDefaultAppsSettings();
+    showToast(ok ? t('defaultOpened') : t('defaultFailed'), 8000);
+  }
+}
+
+function buildShortcutsTable() {
+  const rtl = document.documentElement.dir === 'rtl';
+  const rows = [
+    ['scGroupFile'],
+    ['scOpen', ['Ctrl', 'O']],
+    ['scClose', ['Ctrl', 'W']],
+    ['scGroupNav'],
+    ['scNext', ['PageDown'], [rtl ? '←' : '→']],
+    ['scPrev', ['PageUp'], [rtl ? '→' : '←']],
+    ['scFirstLast', ['Home'], ['End']],
+    ['scGoTo', ['Ctrl', 'G']],
+    ['scScroll', [t('mouseWheel')], ['↑'], ['↓'], ['Space']],
+    ['scGroupView'],
+    ['scZoomIn', ['Ctrl', '+']],
+    ['scZoomOut', ['Ctrl', '−']],
+    ['scZoomWheel', ['Ctrl', t('mouseWheel')]],
+    ['scZoomReset', ['Ctrl', '0']],
+    ['scFitWidth', ['Ctrl', '1']],
+    ['scFitPage', ['Ctrl', '2']],
+    ['scFullscreen', ['F11']],
+    ['scLanguage', ['Ctrl', 'Shift', 'L']],
+    ['scHelp', ['F1']],
+  ];
+  const table = $('shortcuts-table');
+  table.replaceChildren();
+  for (const [key, ...combos] of rows) {
+    const tr = document.createElement('tr');
+    if (!combos.length) {
+      const th = document.createElement('th');
+      th.colSpan = 2;
+      th.textContent = t(key);
+      tr.appendChild(th);
+    } else {
+      const label = document.createElement('td');
+      label.textContent = t(key);
+      const keys = document.createElement('td');
+      for (const combo of combos) {
+        const k = document.createElement('kbd');
+        k.textContent = combo.join(' + ');
+        keys.appendChild(k);
+      }
+      tr.append(label, keys);
+    }
+    table.appendChild(tr);
+  }
+}
+
+// ---------------------------------------------------------------- Menu
+
+function toggleMenu() {
+  const open = el.menu.hidden;
+  el.menu.hidden = !open;
+  el.menuBtn.setAttribute('aria-expanded', String(open));
+  if (open) el.menu.querySelector('button:not(:disabled)')?.focus();
+}
+function closeMenu() {
+  el.menu.hidden = true;
+  el.menuBtn.setAttribute('aria-expanded', 'false');
+}
+
+// ---------------------------------------------------------------- Events
+
+function bindEvents() {
+  el.open.addEventListener('click', chooseAndOpen);
+  el.openWelcome.addEventListener('click', chooseAndOpen);
+  el.prev.addEventListener('click', () => goToPage(state.current - 1));
+  el.next.addEventListener('click', () => goToPage(state.current + 1));
+  el.zoomIn.addEventListener('click', () => stepZoom(1));
+  el.zoomOut.addEventListener('click', () => stepZoom(-1));
+  el.zoomSelect.addEventListener('change', () => {
+    const v = el.zoomSelect.value;
+    if (v === 'width' || v === 'page') setZoom(v);
+    else if (v !== 'custom') setZoom(Number(v));
+    el.container.focus();
+  });
+
+  el.pageInput.addEventListener('focus', () => el.pageInput.select());
+  el.pageInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const n = parseInt(toWesternDigits(el.pageInput.value), 10);
+      if (Number.isFinite(n)) goToPage(n);
+      el.pageInput.blur();
+      el.container.focus();
+    } else if (e.key === 'Escape') {
+      el.pageInput.blur();
+      el.container.focus();
+    }
+  });
+  el.pageInput.addEventListener('blur', updateControls);
+
+  el.lang.addEventListener('click', toggleLanguage);
+  el.menuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleMenu();
+  });
+  document.addEventListener('click', (e) => {
+    if (!el.menu.hidden && !el.menu.contains(e.target)) closeMenu();
+  });
+  $('menu-fullscreen').addEventListener('click', () => {
+    closeMenu();
+    window.kiwi.toggleFullscreen();
+  });
+  $('menu-close').addEventListener('click', () => {
+    closeMenu();
+    closeDocument();
+  });
+  $('menu-default').addEventListener('click', showDefaultAppDialog);
+  $('menu-shortcuts').addEventListener('click', () => openDialog('dialog-shortcuts'));
+  $('menu-about').addEventListener('click', () => openDialog('dialog-about'));
+
+  $('default-yes').addEventListener('click', () => answerDefaultApp('yes'));
+  $('default-later').addEventListener('click', () => answerDefaultApp('later'));
+  $('default-no').addEventListener('click', () => answerDefaultApp('no'));
+  // Closing the first-launch question with Esc counts as "ask me later".
+  $('dialog-default').addEventListener('cancel', () => window.kiwi.answerDefaultApp('later'));
+
+  document.querySelectorAll('[data-close]').forEach((b) =>
+    b.addEventListener('click', () => b.closest('dialog').close()),
+  );
+
+  el.container.addEventListener('scroll', scheduleRender, { passive: true });
+  el.container.addEventListener(
+    'wheel',
+    (e) => {
+      if (!e.ctrlKey || !state.views.length) return;
+      e.preventDefault();
+      const factor = Math.exp(-e.deltaY * 0.0015);
+      setZoom(state.scale * factor);
+    },
+    { passive: false },
+  );
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (typeof state.zoomMode !== 'number') applyZoom({ keepPosition: true });
+      else scheduleRender();
+    }, 80);
+  });
+
+  // Drag and drop
+  let dragDepth = 0;
+  window.addEventListener('dragenter', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth++;
+    el.dropOverlay.hidden = false;
+  });
+  window.addEventListener('dragover', (e) => {
+    if (hasFiles(e)) e.preventDefault();
+  });
+  window.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) el.dropOverlay.hidden = true;
+  });
+  window.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    el.dropOverlay.hidden = true;
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    const filePath = window.kiwi.pathForFile(file);
+    if (filePath) openPath(filePath);
+  });
+
+  document.addEventListener('keydown', onKeyDown);
+  window.kiwi.onOpenFile((filePath) => openPath(filePath));
+}
+
+function hasFiles(e) {
+  return e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+}
+
+function toWesternDigits(s) {
+  return s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
+function toggleLanguage() {
+  const next = getLanguage() === 'ar' ? 'en' : 'ar';
+  applyLanguage(next);
+  window.kiwi.setLanguage(next);
+}
+
+function onKeyDown(e) {
+  if (document.querySelector('dialog[open]')) return; // dialogs handle their own keys
+  const ctrl = e.ctrlKey || e.metaKey;
+  const target = e.target;
+  const typing = target instanceof HTMLInputElement || target instanceof HTMLSelectElement;
+  const hasDoc = state.views.length > 0;
+  const rtl = document.documentElement.dir === 'rtl';
+
+  const handled = () => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  if (e.key === 'Escape' && !el.menu.hidden) {
+    closeMenu();
+    el.menuBtn.focus();
+    return handled();
+  }
+
+  if (ctrl) {
+    const k = e.key.toLowerCase();
+    if (k === 'o') return handled(), chooseAndOpen();
+    if (k === 'w' && hasDoc) return handled(), closeDocument();
+    if (e.shiftKey && (k === 'l' || e.code === 'KeyL')) return handled(), toggleLanguage();
+    if (!hasDoc) return;
+    if (k === '=' || k === '+' || e.code === 'NumpadAdd') return handled(), stepZoom(1);
+    if (k === '-' || e.code === 'NumpadSubtract') return handled(), stepZoom(-1);
+    if (k === '0' || e.code === 'Numpad0') return handled(), setZoom(1);
+    if (k === '1' || e.code === 'Numpad1') return handled(), setZoom('width');
+    if (k === '2' || e.code === 'Numpad2') return handled(), setZoom('page');
+    if (k === 'g') {
+      handled();
+      el.pageInput.focus();
+      return;
+    }
+    return;
+  }
+
+  if (e.key === 'F11') return handled(), window.kiwi.toggleFullscreen();
+  if (e.key === 'F1' || (e.key === '?' && !typing)) return handled(), openDialog('dialog-shortcuts');
+  if (typing || !hasDoc) return;
+
+  switch (e.key) {
+    case 'PageDown':
+      return handled(), goToPage(state.current + 1);
+    case 'PageUp':
+      return handled(), goToPage(state.current - 1);
+    case 'ArrowRight':
+      if (el.container.scrollWidth > el.container.clientWidth + 1) return; // let it scroll sideways
+      return handled(), goToPage(state.current + (rtl ? -1 : 1));
+    case 'ArrowLeft':
+      if (el.container.scrollWidth > el.container.clientWidth + 1) return;
+      return handled(), goToPage(state.current + (rtl ? 1 : -1));
+    case 'Home':
+      return handled(), goToPage(1);
+    case 'End':
+      return handled(), goToPage(state.views.length);
+    default:
+      // Space, arrows up/down and the mouse wheel scroll the viewer natively.
+      if (target !== el.container && [' ', 'ArrowDown', 'ArrowUp'].includes(e.key) && target === document.body) {
+        el.container.focus();
+      }
+  }
+}
+
+// ---------------------------------------------------------------- Start
+
+async function init() {
+  bindEvents();
+  const initial = await window.kiwi.getInitialState();
+  state.version = initial.version;
+  applyLanguage(initial.language);
+  updateControls();
+
+  if (initial.file) await openPath(initial.file);
+
+  if (initial.askDefaultApp) {
+    // Give the window a moment to appear before asking, politely.
+    setTimeout(showDefaultAppDialog, 700);
+  }
+}
+
+init();
