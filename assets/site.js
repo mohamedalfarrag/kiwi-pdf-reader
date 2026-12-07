@@ -9,7 +9,7 @@
     eyebrow: 'Free and open source · for Windows',
     heroTitle: 'Read and study PDFs in Arabic and English',
     heroLead: 'KIWI is a light, simple PDF reader that understands right-to-left Arabic. Highlight text and write notes, saved inside the PDF itself, so they show up in any other PDF app.',
-    ctaDownload: 'Download KIWI Study 1.0',
+    ctaDownload: 'Download KIWI Study 1.0.1',
     ctaEditions: 'Compare editions',
     ctaFine: 'Windows 10 and 11 · 64-bit · no account or subscription',
     featTitle: 'Everything you need to read and study',
