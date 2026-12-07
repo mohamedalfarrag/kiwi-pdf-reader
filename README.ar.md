@@ -47,7 +47,7 @@
 <div dir="ltr">
 
 ```powershell
-git clone https://github.com/OWNER/kiwi-pdf-reader.git
+git clone https://github.com/mohamedalfarrag/kiwi-pdf-reader.git
 cd kiwi-pdf-reader
 npm ci
 npm start        # تشغيل التطبيق في وضع التطوير

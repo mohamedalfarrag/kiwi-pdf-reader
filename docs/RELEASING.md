@@ -8,11 +8,11 @@ Releases are built by GitHub Actions. You do not need to build the installer on 
 2. In this folder, connect and push:
 
    ```powershell
-   git remote add origin https://github.com/OWNER/kiwi-pdf-reader.git
+   git remote add origin https://github.com/mohamedalfarrag/kiwi-pdf-reader.git
    git push -u origin main
    ```
 
-3. Replace `OWNER` with your GitHub user or organization in `package.json` (`homepage`, `repository`), `README.md`, `README.ar.md` and `CONTRIBUTING.md`.
+3. If you fork or move the project, update the GitHub address in `package.json` (`homepage`, `repository`), `README.md`, `README.ar.md` and `CONTRIBUTING.md`.
 4. In **Settings > Actions > General > Workflow permissions**, keep "Read repository contents" as the default. The release workflow asks for write access itself (`permissions: contents: write`).
 
 ## Publishing a release (automatic)
