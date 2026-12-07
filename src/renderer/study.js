@@ -24,6 +24,8 @@ let lastColor = 'yellow';
 let noteMode = false;
 let popover = null; // { annot, view }
 let activeId = null; // the highlight or note being edited, drawn larger
+let selecting = false; // notes list: choosing several items to delete
+const chosen = new Set(); // ids chosen in the notes list
 
 export function newAnnotState() {
   return { list: [], importedIds: [], managed: new Set(), dirty: false, scanned: false };
@@ -435,10 +437,28 @@ async function focusItem(item) {
 }
 
 function deleteItem(item) {
+  deleteItems([item]);
+}
+
+// Remove highlights and notes, redraw their pages, and say how many went.
+function deleteItems(items) {
+  if (!items.length) return;
+  if (popover && items.includes(popover.item)) {
+    ctx.$('annot-pop').hidden = true;
+    popover = null;
+    activeId = null;
+  }
   const list = ctx.state.annots.list;
-  const i = list.indexOf(item);
-  if (i >= 0) list.splice(i, 1);
-  changed(item.page);
+  const pages = new Set();
+  for (const item of items) {
+    const i = list.indexOf(item);
+    if (i >= 0) list.splice(i, 1);
+    pages.add(item.page);
+  }
+  ctx.state.annots.dirty = true;
+  pages.forEach(refreshPage);
+  ctx.onChange();
+  if (items.length > 1) ctx.showToast(t('deletedCount', { count: items.length }), 3000);
 }
 
 function placeNear(box, anchor) {
@@ -491,14 +511,69 @@ export async function renderNotesList(panel, emptyNote) {
   const pages = [...new Set(state.annots.list.map((a) => a.page))].sort((a, b) => a - b);
   const items = pages.flatMap((p) => pageItems(p).map((a, i) => ({ a, number: i + 1 })));
   panel.replaceChildren();
+  for (const id of [...chosen]) if (!state.annots.list.some((a) => a.id === id)) chosen.delete(id);
   if (!items.length) {
+    selecting = false;
     panel.append(emptyNote(t('noNotes')));
     return;
   }
+  const rerender = () => renderNotesList(panel, emptyNote);
+
+  // Tools: choose several, choose all, delete the chosen ones.
+  const tools = document.createElement('div');
+  tools.className = 'notes-tools';
+  const toolButton = (label, onClick, cls = '') => {
+    const b = document.createElement('button');
+    b.className = `notes-tool ${cls}`;
+    b.textContent = label;
+    b.addEventListener('click', onClick);
+    tools.append(b);
+    return b;
+  };
+  if (!selecting) {
+    toolButton(t('selectItems'), () => {
+      selecting = true;
+      chosen.clear();
+      rerender();
+    });
+  } else {
+    const all = chosen.size === items.length;
+    toolButton(all ? t('selectNone') : t('selectAllItems'), () => {
+      if (all) chosen.clear();
+      else items.forEach(({ a }) => chosen.add(a.id));
+      rerender();
+    });
+    const del = toolButton(t('deleteChosen', { count: chosen.size }), () => {
+      deleteItems(state.annots.list.filter((a) => chosen.has(a.id)));
+      chosen.clear();
+      selecting = false;
+    }, 'danger');
+    del.disabled = !chosen.size;
+    toolButton(t('cancel'), () => {
+      selecting = false;
+      chosen.clear();
+      rerender();
+    });
+  }
+  panel.append(tools);
+
   const ul = document.createElement('ul');
-  ul.className = 'notes-list';
+  ul.className = selecting ? 'notes-list selecting' : 'notes-list';
   for (const { a, number } of items) {
     const li = document.createElement('li');
+    if (selecting) {
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.className = 'notes-check';
+      box.checked = chosen.has(a.id);
+      box.setAttribute('aria-label', `${t('pageN', { page: a.page })} · ${number}`);
+      box.addEventListener('change', () => {
+        if (box.checked) chosen.add(a.id);
+        else chosen.delete(a.id);
+        rerender();
+      });
+      li.append(box);
+    }
     const b = document.createElement('button');
     b.dataset.id = a.id;
     if (a.id === activeId) b.classList.add('is-active');
@@ -522,8 +597,23 @@ export async function renderNotesList(panel, emptyNote) {
       c.textContent = a.contents;
       b.append(c);
     }
-    b.addEventListener('click', () => focusItem(a));
+    b.addEventListener('click', () => {
+      if (!selecting) return focusItem(a);
+      if (chosen.has(a.id)) chosen.delete(a.id);
+      else chosen.add(a.id);
+      rerender();
+    });
     li.append(b);
+    if (!selecting) {
+      // Quick delete for one item.
+      const x = document.createElement('button');
+      x.className = 'notes-delete';
+      x.textContent = '×';
+      x.title = t('deleteAnnot');
+      x.setAttribute('aria-label', `${t('deleteAnnot')}: ${t('pageN', { page: a.page })} · ${number}`);
+      x.addEventListener('click', () => deleteItems([a]));
+      li.append(x);
+    }
     ul.append(li);
   }
   panel.append(ul);

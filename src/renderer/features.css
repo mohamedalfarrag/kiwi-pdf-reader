@@ -130,7 +130,7 @@ html[lang="ar"] .menu-section { text-transform: none; letter-spacing: 0; font-si
   min-height: 0;
 }
 .sidebar {
-  width: 260px;
+  width: 320px;
   flex: none;
   display: flex;
   flex-direction: column;
@@ -138,6 +138,7 @@ html[lang="ar"] .menu-section { text-transform: none; letter-spacing: 0; font-si
   border-inline-end: 1px solid var(--border);
   min-height: 0;
 }
+/* Four equal tabs that always stay inside the sidebar. */
 .sidebar-tabs {
   display: flex;
   gap: 2px;
@@ -146,9 +147,12 @@ html[lang="ar"] .menu-section { text-transform: none; letter-spacing: 0; font-si
 }
 .sidebar-tabs button {
   flex: 1 1 auto;
+  min-width: 0;
   height: 32px;
-  padding: 0 6px;
+  padding: 0 4px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border: 1px solid transparent;
   border-radius: 8px;
   background: none;
@@ -562,11 +566,12 @@ body.note-mode .page .textLayer span { cursor: copy; }
 
 /* Notes list in the sidebar */
 .notes-list { list-style: none; margin: 0; padding: 8px; display: grid; gap: 8px; }
-.notes-list button {
+.notes-list button:not(.notes-delete) {
   display: grid;
   gap: 4px;
   width: 100%;
-  padding: 8px 10px;
+  padding-block: 8px;
+  padding-inline: 10px 34px;
   border: 1px solid var(--border-soft);
   border-inline-start: 4px solid var(--note-color);
   border-radius: 8px;
@@ -576,7 +581,7 @@ body.note-mode .page .textLayer span { cursor: copy; }
   text-align: start;
   cursor: pointer;
 }
-.notes-list button:hover { background: var(--hover); }
+.notes-list button:not(.notes-delete):hover { background: var(--hover); }
 .notes-page { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
 .notes-number {
   display: inline-grid;
@@ -595,3 +600,40 @@ body.note-mode .page .textLayer span { cursor: copy; }
 /* The main menu holds every command, so it may scroll on small windows. */
 #menu { max-height: calc(100vh - 80px); overflow-y: auto; }
 .menu-section kbd { font-weight: 400; }
+
+/* Notes list: delete one item, or choose several and delete them. */
+.notes-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 8px 8px; }
+.notes-tool {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  color: var(--heading);
+  cursor: pointer;
+}
+.notes-tool:hover { background: var(--hover); }
+.notes-tool.danger { border-color: #C0563F; color: #B4442D; }
+.notes-tool:disabled { opacity: .45; cursor: default; }
+.notes-list li { position: relative; display: flex; align-items: center; gap: 8px; }
+.notes-list li > button:first-of-type, .notes-list.selecting li > button { flex: 1; min-width: 0; }
+.notes-check { width: 18px; height: 18px; flex: none; accent-color: var(--kiwi-green-dark); cursor: pointer; }
+.notes-delete {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: .55;
+}
+.notes-list li:hover .notes-delete, .notes-delete:focus-visible { opacity: 1; }
+.notes-delete:hover { background: rgba(192, 86, 63, .14); color: #B4442D; }
