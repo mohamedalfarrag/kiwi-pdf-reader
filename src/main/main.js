@@ -38,6 +38,8 @@ function registerAppProtocol() {
   });
 }
 let mainWindow = null;
+let openTabs = 0;
+let allowClose = false;
 let pendingFile = findPdfArg(process.argv);
 
 function findPdfArg(argv) {
@@ -48,7 +50,11 @@ function findPdfArg(argv) {
 
 function createWindow() {
   const state = settings.get('window') || {};
-  nativeTheme.themeSource = 'light';
+  // Follow Windows light/dark so the "system" theme choice works.
+  nativeTheme.themeSource = 'system';
+  const theme = (settings.get('prefs') || {}).theme;
+  const dark = theme === 'kiwi-dark' || theme === 'classic-dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors);
+  const background = theme === 'classic-dark' ? '#121212' : dark ? '#1B1D16' : '#F7EFC8';
 
   mainWindow = new BrowserWindow({
     width: state.width || 1200,
@@ -59,7 +65,7 @@ function createWindow() {
     minHeight: 480,
     title: 'KIWI PDF Reader',
     icon: path.join(__dirname, '..', 'renderer', 'assets', 'kiwi-mark.png'),
-    backgroundColor: '#F7EFC8',
+    backgroundColor: background,
     show: false,
     autoHideMenuBar: true,
     webPreferences: {
@@ -82,8 +88,15 @@ function createWindow() {
   mainWindow.webContents.on('will-navigate', (e) => e.preventDefault());
   // The renderer sets the window title (file name) itself through IPC.
   mainWindow.on('page-title-updated', (e) => e.preventDefault());
+  mainWindow.webContents.on('context-menu', (_e, params) => showContextMenu(params));
 
-  mainWindow.on('close', () => {
+  mainWindow.on('close', (e) => {
+    // Several files open: let the person confirm closing them all.
+    if (openTabs > 1 && !allowClose) {
+      e.preventDefault();
+      mainWindow.webContents.send('confirm-close');
+      return;
+    }
     const maximized = mainWindow.isMaximized();
     const bounds = maximized ? state : mainWindow.getBounds();
     settings.set('window', { ...bounds, maximized });
@@ -128,8 +141,89 @@ ipcMain.handle('app:get-initial-state', () => {
     // once the person has answered.
     askDefaultApp: !settings.get('defaultAppPromptAnswered'),
     version: app.getVersion(),
+    edition: require('../../package.json').kiwiEdition || '',
     isPackaged: app.isPackaged,
+    prefs: { ...DEFAULT_PREFS, ...(settings.get('prefs') || {}) },
+    recent: recentFiles(),
   };
+});
+
+// ---------- Preferences & reading state ----------
+
+const DEFAULT_PREFS = {
+  theme: 'kiwi-light', // kiwi-light | kiwi-dark | classic-dark | system
+  pageTone: 'normal', // normal | warm | night
+  viewMode: 'continuous', // continuous | single | spread
+  sidebar: false,
+  sidebarTab: 'outline',
+};
+const PREF_VALUES = {
+  theme: ['kiwi-light', 'kiwi-dark', 'classic-dark', 'system'],
+  pageTone: ['normal', 'warm', 'night'],
+  viewMode: ['continuous', 'single', 'spread'],
+  sidebar: [true, false],
+  sidebarTab: ['outline', 'thumbs', 'bookmarks'],
+};
+const MAX_FILES = 200;
+const MAX_RECENT = 8;
+
+ipcMain.handle('prefs:set', (_e, key, value) => {
+  if (!PREF_VALUES[key] || !PREF_VALUES[key].includes(value)) return;
+  settings.set('prefs', { ...(settings.get('prefs') || {}), [key]: value });
+});
+
+// Reading state per file: last page, zoom, view, bookmarks. Keyed by path.
+function fileKey(filePath) {
+  return path.resolve(filePath).toLowerCase();
+}
+function allFiles() {
+  return settings.get('files') || {};
+}
+function recentFiles() {
+  return Object.values(allFiles())
+    .filter((f) => !f.hidden)
+    .sort((a, b) => b.time - a.time)
+    .slice(0, MAX_RECENT)
+    .map(({ path: p, name, page, pages }) => ({ path: p, name, page, pages }));
+}
+
+ipcMain.handle('file-state:get', (_e, filePath) => {
+  if (typeof filePath !== 'string') return null;
+  return allFiles()[fileKey(filePath)] || null;
+});
+
+ipcMain.handle('file-state:update', (_e, filePath, patch) => {
+  if (typeof filePath !== 'string' || !patch || typeof patch !== 'object') return;
+  const files = allFiles();
+  const key = fileKey(filePath);
+  const prev = files[key] || {};
+  const next = { ...prev, path: filePath, name: path.basename(filePath), time: Date.now(), hidden: false };
+  if (Number.isInteger(patch.page) && patch.page > 0) next.page = patch.page;
+  if (Number.isInteger(patch.pages) && patch.pages > 0) next.pages = patch.pages;
+  if (typeof patch.zoom === 'number' || ['width', 'page'].includes(patch.zoom)) next.zoom = patch.zoom;
+  if (['continuous', 'single', 'spread'].includes(patch.viewMode)) next.viewMode = patch.viewMode;
+  if (typeof patch.rtlBook === 'boolean') next.rtlBook = patch.rtlBook;
+  if (Array.isArray(patch.bookmarks)) {
+    next.bookmarks = [...new Set(patch.bookmarks.filter((n) => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
+  }
+  files[key] = next;
+  // Keep the store small: drop the oldest entries.
+  const keys = Object.keys(files);
+  if (keys.length > MAX_FILES) {
+    keys.sort((a, b) => files[a].time - files[b].time).slice(0, keys.length - MAX_FILES).forEach((k) => delete files[k]);
+  }
+  settings.set('files', files);
+});
+
+ipcMain.handle('recent:list', () => recentFiles());
+
+ipcMain.handle('recent:remove', (_e, filePath) => {
+  const files = allFiles();
+  const key = fileKey(String(filePath));
+  // Keep the reading position and bookmarks; just hide it from the list.
+  if (files[key]) files[key].hidden = true;
+  settings.set('files', files);
+  return recentFiles();
 });
 
 ipcMain.handle('settings:set-language', (_e, lang) => {
@@ -165,6 +259,19 @@ ipcMain.handle('window:toggle-fullscreen', () => {
   if (mainWindow) mainWindow.setFullScreen(!mainWindow.isFullScreen());
 });
 
+ipcMain.handle('tabs:set-count', (_e, count) => {
+  openTabs = Number.isInteger(count) ? count : 0;
+});
+
+ipcMain.handle('window:close', () => {
+  allowClose = true;
+  if (mainWindow) mainWindow.close();
+});
+
+ipcMain.handle('window:set-fullscreen', (_e, on) => {
+  if (mainWindow) mainWindow.setFullScreen(Boolean(on));
+});
+
 ipcMain.handle('default-app:answer', (_e, answer) => {
   // answer: 'yes' | 'no' | 'later'. Only "later" keeps the question for the
   // next launch. Nothing here changes the default app by itself.
@@ -172,6 +279,38 @@ ipcMain.handle('default-app:answer', (_e, answer) => {
 });
 
 ipcMain.handle('default-app:open-settings', () => defaultApp.openDefaultAppsSettings());
+
+// Links from inside a PDF. The renderer has already asked the person.
+ipcMain.handle('link:open-external', (_e, url) => {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (!['http:', 'https:', 'mailto:'].includes(parsed.protocol)) return false;
+  return shell.openExternal(parsed.href).then(() => true, () => false);
+});
+
+// Right-click menu with Copy / Select all for PDF text and the page field.
+const CONTEXT_LABELS = {
+  en: { copy: 'Copy', selectAll: 'Select all', cut: 'Cut', paste: 'Paste' },
+  ar: { copy: 'نسخ', selectAll: 'تحديد الكل', cut: 'قص', paste: 'لصق' },
+};
+function showContextMenu(params) {
+  const L = CONTEXT_LABELS[settings.get('language')] || CONTEXT_LABELS.en;
+  const items = [];
+  if (params.isEditable) {
+    items.push({ label: L.cut, role: 'cut', enabled: params.editFlags.canCut });
+    items.push({ label: L.copy, role: 'copy', enabled: params.editFlags.canCopy });
+    items.push({ label: L.paste, role: 'paste', enabled: params.editFlags.canPaste });
+    items.push({ type: 'separator' });
+    items.push({ label: L.selectAll, role: 'selectAll' });
+  } else if (params.selectionText && params.selectionText.trim()) {
+    items.push({ label: L.copy, role: 'copy' });
+  }
+  if (items.length) Menu.buildFromTemplate(items).popup({ window: mainWindow });
+}
 
 // ---------- App lifecycle ----------
 
