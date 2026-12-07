@@ -136,7 +136,7 @@ The installer is written to `dist\KIWI-Study-Setup-<version>.exe`. `npm run pack
 ```
 .
 ├── .github/workflows/   # CI: build on every push, release on version tags
-├── brand/               # Logo files, brand guide and source design files
+├── brand/               # Final logo files, colours and fonts
 ├── build/               # Installer resources: icons and installer.nsh
 ├── docs/                # Release guide and screenshots
 ├── scripts/             # Icon, font and screenshot helper scripts
@@ -168,7 +168,7 @@ Since Windows 10, an app cannot make itself the default for a file type: the per
 
 ## Brand
 
-Colours and fonts from the KIWI brand guide (`brand/source/kiwi-brand-guide.pdf`). See [brand/README.md](brand/README.md).
+Colours and fonts from the KIWI brand guide. See [brand/README.md](brand/README.md).
 
 | Colour | Hex |
 | --- | --- |
