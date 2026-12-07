@@ -1,7 +1,7 @@
 {
   "name": "kiwi-pdf-reader",
   "productName": "KIWI PDF Reader",
-  "version": "1.2.0",
+  "version": "1.0.0",
   "kiwiEdition": "study",
   "description": "A simple, lightweight, open-source PDF reader for Windows with Arabic and English interfaces.",
   "main": "src/main/main.js",
@@ -77,7 +77,7 @@
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "include": "build/installer.nsh",
-      "artifactName": "KIWI-PDF-Reader-Setup-${version}.${ext}"
+      "artifactName": "KIWI-Study-Setup-${version}.${ext}"
     },
     "extraResources": [
       {

@@ -1,8 +1,8 @@
-# Choose your KIWI version / اختر نسخة KIWI المناسبة لك
+# Choose your KIWI edition / اختر نسخة KIWI المناسبة لك
 
-KIWI versions are not only updates. Each one is a **complete, standalone edition** made for a different kind of reader, and every edition stays available on the [Releases](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases) page with its own installer and its own source code. Pick the one that fits you; you do not have to take the newest.
+KIWI comes in three named editions: **Lite**, **Reader** and **Study**. Each one is **complete and standalone**, made for a different kind of reader, and each has its own version line (for example Study 1.0, then Study 1.1). Every edition stays available on the [Releases](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases) page with its own installer and source code. **Study** is the main edition; Lite and Reader are lighter.
 
-| | **1.0 Lite** | **1.1 Reader** | **1.2 Study** |
+| | **Lite** | **Reader** | **Study** |
 | --- | :---: | :---: | :---: |
 | Best for | Just opening and viewing PDFs, as simply as possible | Reading books and long documents every day | Studying: marking up and taking notes |
 | Open, view, zoom, pages, shortcuts | ✓ | ✓ | ✓ |
@@ -19,14 +19,14 @@ KIWI versions are not only updates. Each one is a **complete, standalone edition
 | Highlight text in four colours, saved inside the PDF | – | – | ✓ |
 | Sticky notes and notes on highlights, saved inside the PDF | – | – | ✓ |
 | Notes list in the sidebar | – | – | ✓ |
-| Download | [v1.0.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/v1.0.0) | [v1.1.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/v1.1.0) | [v1.2.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/v1.2.0) |
+| Download | [KIWI Lite 1.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/lite-v1.0.0) | [KIWI Reader 1.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/reader-v1.0.0) | [KIWI Study 1.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/study-v1.0.0) |
 
 **Good to know**
 
 - Every edition is free and open source (MIT license).
 - Installing one edition replaces the edition already installed, and keeps your settings. To switch, just run the installer of the edition you want.
-- Each edition has its own branch (`release/1.0`, `release/1.1`, …) so it can still get bug fixes such as 1.0.1 without new features being forced on it.
-- Bigger editions (2.0 and later) will be added to this table as they are planned.
+- Each edition has its own branch (`main` for Study, `release/reader`, `release/lite`), so it gets its own fixes and updates (for example Reader 1.0.1 or Study 1.1) without features of another edition being forced on it.
+- New editions will be added to this table as they are planned.
 
 ### Platforms
 
@@ -46,9 +46,9 @@ Every platform keeps the same KIWI look, Arabic and English interface, and editi
 
 ## اختر النسخة المناسبة لك
 
-نسخ KIWI ليست مجرد تحديثات. كل نسخة **كاملة ومستقلة** ومصمّمة لنوع مختلف من القرّاء، وكل النسخ تبقى متاحة في صفحة [الإصدارات](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases) بمثبّتها وكودها المصدري. اختر النسخة التي تناسبك، وليس شرطاً أن تأخذ الأحدث.
+يأتي KIWI في ثلاث نسخ بأسماء: **الخفيفة** و**القارئ** و**المذاكرة**. كل نسخة **كاملة ومستقلة** ومصمّمة لنوع مختلف من القرّاء، ولكل نسخة إصداراتها الخاصة (مثل المذاكرة 1.0 ثم المذاكرة 1.1). وكل النسخ تبقى متاحة في صفحة [الإصدارات](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases) بمثبّتها وكودها المصدري. **المذاكرة** هي النسخة الرئيسية، والخفيفة والقارئ أخفّ منها.
 
-| | **1.0 الخفيفة** | **1.1 القارئ** | **1.2 المذاكرة** |
+| | **الخفيفة** | **القارئ** | **المذاكرة** |
 | --- | :---: | :---: | :---: |
 | تناسب | من يريد فتح ملفات PDF وعرضها بأبسط شكل | من يقرأ الكتب والمستندات الطويلة يومياً | المذاكرة: التظليل وكتابة الملاحظات |
 | الفتح والعرض والتكبير والتنقل والاختصارات | ✓ | ✓ | ✓ |
@@ -65,14 +65,14 @@ Every platform keeps the same KIWI look, Arabic and English interface, and editi
 | تظليل النص بأربعة ألوان وحفظه داخل ملف PDF | – | – | ✓ |
 | الملاحظات اللاصقة والملاحظات على التظليل، محفوظة داخل ملف PDF | – | – | ✓ |
 | قائمة الملاحظات في الشريط الجانبي | – | – | ✓ |
-| التحميل | [v1.0.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/v1.0.0) | [v1.1.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/v1.1.0) | [v1.2.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/v1.2.0) |
+| التحميل | [KIWI الخفيفة 1.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/lite-v1.0.0) | [KIWI القارئ 1.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/reader-v1.0.0) | [KIWI المذاكرة 1.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/study-v1.0.0) |
 
 **معلومات مفيدة**
 
 - كل النسخ مجانية ومفتوحة المصدر (ترخيص MIT).
 - تثبيت نسخة يستبدل النسخة المثبّتة حالياً ويحتفظ بإعداداتك. للتبديل شغّل مثبّت النسخة التي تريدها.
-- لكل نسخة فرع خاص بها (`release/1.0` و `release/1.1` …) حتى تحصل على إصلاحات الأخطاء مثل 1.0.1 دون أن تُفرض عليها مزايا جديدة.
-- النسخ الأكبر (2.0 وما بعدها) ستُضاف إلى هذا الجدول عند التخطيط لها.
+- لكل نسخة فرع خاص بها (`main` للمذاكرة، و`release/reader` و`release/lite`)، فتحصل على إصلاحاتها وتحديثاتها (مثل القارئ 1.0.1 أو المذاكرة 1.1) دون أن تُفرض عليها مزايا نسخة أخرى.
+- النسخ الجديدة ستُضاف إلى هذا الجدول عند التخطيط لها.
 
 ### الأجهزة
 

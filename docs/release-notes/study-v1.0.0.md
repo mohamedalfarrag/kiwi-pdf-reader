@@ -1,6 +1,6 @@
-## KIWI PDF Reader 1.2 — Study edition / نسخة المذاكرة
+## KIWI Study 1.0 / KIWI المذاكرة 1.0
 
-KIWI 1.2 is a complete, standalone edition for students and anyone who reviews documents: it has everything in the 1.1 Reader edition, plus highlighting and notes. The [1.1 Reader](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/v1.1.0) and [1.0 Lite](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/v1.0.0) editions stay available for anyone who only reads. Compare all editions in [docs/VERSIONS.md](https://github.com/mohamedalfarrag/kiwi-pdf-reader/blob/main/docs/VERSIONS.md).
+KIWI Study is the main KIWI edition, complete and standalone, for students and anyone who reviews documents: it has everything in KIWI Reader, plus highlighting and notes. The [KIWI Reader](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/reader-v1.0.0) and [KIWI Lite](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/lite-v1.0.0) editions stay available for anyone who only reads. Compare all editions in [docs/VERSIONS.md](https://github.com/mohamedalfarrag/kiwi-pdf-reader/blob/main/docs/VERSIONS.md).
 
 ### What this edition adds to Reader
 - **Highlight text:** select text and pick yellow, green, pink or blue from the small toolbar that appears, or press `H`. Works with Arabic and English text.
@@ -13,13 +13,13 @@ KIWI 1.2 is a complete, standalone edition for students and anyone who reviews d
 Password-protected PDFs can be read but not saved with highlights. If a file is open in another program, use "Save as…".
 
 ### Install
-Download `KIWI-PDF-Reader-Setup-1.2.0.exe` below and run it. It replaces any installed KIWI edition and keeps your settings. The installer is not code-signed yet, so Windows SmartScreen may warn you: click **More info**, then **Run anyway**.
+Download `KIWI-Study-Setup-1.0.0.exe` below and run it. It replaces any installed KIWI edition and keeps your settings. The installer is not code-signed yet, so Windows SmartScreen may warn you: click **More info**, then **Run anyway**.
 
 ---
 
 <div dir="rtl">
 
-KIWI 1.2 نسخة كاملة ومستقلة للطلاب ولكل من يراجع المستندات: فيها كل ما في نسخة 1.1 القارئ، مع التظليل والملاحظات. وتبقى [نسخة 1.1 القارئ](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/v1.1.0) و[نسخة 1.0 الخفيفة](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/v1.0.0) متاحتين لمن يكتفي بالقراءة. قارن بين كل النسخ في [docs/VERSIONS.md](https://github.com/mohamedalfarrag/kiwi-pdf-reader/blob/main/docs/VERSIONS.md).
+KIWI المذاكرة هي النسخة الرئيسية من KIWI، كاملة ومستقلة، للطلاب ولكل من يراجع المستندات: فيها كل ما في KIWI القارئ، مع التظليل والملاحظات. وتبقى [KIWI القارئ](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/reader-v1.0.0) و[KIWI الخفيفة](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/lite-v1.0.0) متاحتين لمن يكتفي بالقراءة. قارن بين كل النسخ في [docs/VERSIONS.md](https://github.com/mohamedalfarrag/kiwi-pdf-reader/blob/main/docs/VERSIONS.md).
 
 ### ما تضيفه هذه النسخة على نسخة القارئ
 - **تظليل النص:** حدّد النص واختر الأصفر أو الأخضر أو الوردي أو الأزرق من الشريط الصغير الذي يظهر، أو اضغط H. يعمل مع النص العربي والإنجليزي.
@@ -32,7 +32,7 @@ KIWI 1.2 نسخة كاملة ومستقلة للطلاب ولكل من يراج�
 الملفات المحمية بكلمة مرور تُقرأ، لكن لا يمكن حفظ التظليل فيها. وإذا كان الملف مفتوحاً في برنامج آخر فاستخدم "حفظ باسم…".
 
 ### التثبيت
-نزّل الملف `KIWI-PDF-Reader-Setup-1.2.0.exe` من الأسفل وشغّله. سيستبدل أي نسخة KIWI مثبّتة ويحتفظ بإعداداتك. المثبّت غير موقّع رقمياً بعد، لذلك قد يظهر تحذير SmartScreen: اضغط **More info** ثم **Run anyway**.
+نزّل الملف `KIWI-Study-Setup-1.0.0.exe` من الأسفل وشغّله. سيستبدل أي نسخة KIWI مثبّتة ويحتفظ بإعداداتك. المثبّت غير موقّع رقمياً بعد، لذلك قد يظهر تحذير SmartScreen: اضغط **More info** ثم **Run anyway**.
 
 </div>
 

@@ -11,7 +11,7 @@
 
 ![KIWI reading a PDF](docs/screenshots/reading-en.png)
 
-## Features (1.2 Study)
+## Features (KIWI Study 1.0)
 
 - Open and read PDF files, including Arabic documents (powered by Mozilla's PDF.js).
 - Zoom in and out, fit to width, fit to page, or pick a zoom level.
@@ -60,22 +60,22 @@
 | Switch language | `Ctrl+Shift+L` |
 | Show shortcuts | `F1` |
 
-## Versions: choose the edition that suits you
+## Editions: choose the one that suits you
 
-Each KIWI version is a complete, standalone edition for a different kind of reader, and every one stays available on the [Releases](../../releases) page. Pick the one that fits you; you do not have to take the newest.
+KIWI comes in three named editions, each complete and standalone, with its own version line. Every one stays available on the [Releases](../../releases) page. Pick the one that fits you; **Study** is the main edition.
 
 | Edition | Best for | Highlights |
 | --- | --- | --- |
-| **1.0 Lite** | Opening and viewing PDFs as simply as possible | Viewing, zoom, page navigation, shortcuts, Arabic and English |
-| **1.1 Reader** | Reading books and long documents every day | Everything in Lite, plus tabs, copy text, clickable links, reopen at the last page, themes, two-page book view, reading mode, contents, thumbnails and bookmarks |
-| **1.2 Study** | Studying and reviewing | Everything in Reader, plus highlights and notes saved inside the PDF |
+| **KIWI Lite 1.0** | Opening and viewing PDFs as simply as possible | Viewing, zoom, page navigation, shortcuts, Arabic and English |
+| **KIWI Reader 1.0** | Reading books and long documents every day | Everything in Lite, plus tabs, copy text, clickable links, reopen at the last page, themes, two-page book view, reading mode, contents, thumbnails and bookmarks |
+| **KIWI Study 1.0** (main) | Studying and reviewing | Everything in Reader, plus highlights and notes saved inside the PDF |
 
 Full comparison: **[docs/VERSIONS.md](docs/VERSIONS.md)**.
 
 ## Install (users)
 
 1. Go to the [Releases](../../releases) page.
-2. Download `KIWI-PDF-Reader-Setup-<version>.exe`.
+2. Download `KIWI-<Edition>-Setup-<version>.exe` (for example `KIWI-Study-Setup-1.0.0.exe`).
 3. Run it and follow the steps. No administrator rights are needed for a per-user install.
 
 > The installer is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Click **More info**, then **Run anyway**. See [Code signing](docs/RELEASING.md#code-signing) for how to sign it.
@@ -116,7 +116,7 @@ npm start
 npm run dist
 ```
 
-The installer is written to `dist\KIWI-PDF-Reader-Setup-<version>.exe`. `npm run pack` builds an unpacked app in `dist\win-unpacked\` without an installer, which is faster for testing.
+The installer is written to `dist\KIWI-Study-Setup-<version>.exe`. `npm run pack` builds an unpacked app in `dist\win-unpacked\` without an installer, which is faster for testing.
 
 ### Troubleshooting
 
