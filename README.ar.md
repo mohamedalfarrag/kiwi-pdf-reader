@@ -6,7 +6,7 @@
 
 <p align="center">
   قارئ PDF بسيط وخفيف ومفتوح المصدر لنظام ويندوز، بالعربية والإنجليزية.<br>
-  <a href="README.md">English</a>
+  <a href="https://mohamedalfarrag.github.io/kiwi-pdf-reader/"><b>الموقع</b></a> · <a href="README.md">English</a>
 </p>
 
 ---

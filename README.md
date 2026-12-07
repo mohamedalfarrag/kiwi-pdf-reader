@@ -4,7 +4,7 @@
 
 <p align="center">
   A simple, lightweight, open-source PDF reader for Windows, in Arabic and English.<br>
-  <a href="README.ar.md">اقرأ بالعربية</a>
+  <a href="https://mohamedalfarrag.github.io/kiwi-pdf-reader/"><b>Website</b></a> · <a href="README.ar.md">اقرأ بالعربية</a>
 </p>
 
 ---
