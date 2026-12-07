@@ -200,6 +200,8 @@ function applyZoom({ keepPosition }) {
   for (const v of state.views) {
     v.el.style.width = `${Math.floor(v.width * state.scale * CSS_UNITS)}px`;
     v.el.style.height = `${Math.floor(v.height * state.scale * CSS_UNITS)}px`;
+    // Used by the PDF.js text layer to size and place the selectable text.
+    v.el.style.setProperty('--total-scale-factor', String(state.scale * CSS_UNITS));
   }
 
   if (keepPosition && cur) {
@@ -290,9 +292,11 @@ function renderPage(view) {
       view.task = null;
       if (view.canvas) view.canvas.remove();
       view.canvas = canvas;
-      view.el.appendChild(canvas);
+      view.el.prepend(canvas);
       view.el.classList.remove('is-loading');
       state.rendered.add(view);
+      renderTextLayer(view, viewport);
+      renderLinkLayer(view);
     },
     (err) => {
       if (view.task === task) {
@@ -309,6 +313,212 @@ function cancelRender(view) {
     view.task.cancel();
     view.task = null;
   }
+}
+
+// ---------------------------------------------------------------- Text layer (select & copy)
+
+function renderTextLayer(view, viewport) {
+  removeTextLayer(view);
+  const div = document.createElement('div');
+  div.className = 'textLayer';
+  // Keep the text under the links layer, above the canvas.
+  view.canvas.after(div);
+  const layer = new pdfjsLib.TextLayer({
+    textContentSource: view.page.streamTextContent({ includeMarkedContent: true }),
+    container: div,
+    viewport,
+  });
+  view.textLayer = layer;
+  view.textDiv = div;
+  layer.render().then(
+    () => {
+      // Lets a drag that ends past the last line still select to the end.
+      addWordGaps(div);
+      const end = document.createElement('div');
+      end.className = 'endOfContent';
+      div.append(end);
+    },
+    (err) => {
+      if (err && err.name !== 'AbortException') console.error(err);
+    },
+  );
+}
+
+// Some PDFs (often Arabic ones exported from Word) store each word as a
+// separate positioned piece with no space character between them, so copied
+// text runs words together. Insert an invisible space wherever two pieces on
+// the same line are visibly apart.
+function addWordGaps(layer) {
+  const spans = [...layer.querySelectorAll('span:not(.markedContent)')].filter((s) => s.textContent);
+  let prev = null;
+  let prevRect = null;
+  for (const span of spans) {
+    const rect = span.getBoundingClientRect();
+    if (prev && rect.height > 0 && prevRect.height > 0) {
+      const lineHeight = Math.min(rect.height, prevRect.height);
+      const sameLine = Math.abs(rect.top - prevRect.top) < lineHeight * 0.5;
+      const gap = Math.max(rect.left - prevRect.right, prevRect.left - rect.right);
+      const hasSpace = /\s$/.test(prev.textContent) || /^\s/.test(span.textContent);
+      if (sameLine && !hasSpace && gap > lineHeight * 0.15) {
+        const space = document.createElement('span');
+        space.className = 'kiwi-gap';
+        space.textContent = ' ';
+        prev.after(space);
+      }
+    }
+    prev = span;
+    prevRect = rect;
+  }
+}
+
+function removeTextLayer(view) {
+  if (view.textLayer) {
+    view.textLayer.cancel();
+    view.textLayer = null;
+  }
+  if (view.textDiv) {
+    view.textDiv.remove();
+    view.textDiv = null;
+  }
+}
+
+// While dragging a selection, stretch .endOfContent so the selection
+// doesn't jump (same approach as the PDF.js viewer).
+function bindTextSelection() {
+  let selecting = null;
+  el.pages.addEventListener('mousedown', (e) => {
+    const layer = e.target.closest?.('.textLayer');
+    if (layer) {
+      selecting = layer;
+      layer.classList.add('selecting');
+    }
+  });
+  document.addEventListener('mouseup', () => {
+    if (selecting) selecting.classList.remove('selecting');
+    selecting = null;
+  });
+}
+
+// Copy the selected PDF text with Unicode normalized (e.g. Arabic
+// presentation forms and ligatures become ordinary letters).
+function bindCopy() {
+  document.addEventListener('copy', (e) => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !el.pages.contains(sel.anchorNode)) return;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', pdfjsLib.normalizeUnicode(sel.toString()));
+  });
+}
+
+function selectAllText() {
+  const layers = el.pages.querySelectorAll('.textLayer');
+  if (!layers.length) return;
+  const range = document.createRange();
+  range.setStartBefore(layers[0]);
+  range.setEndAfter(layers[layers.length - 1]);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+// ---------------------------------------------------------------- Links
+
+function renderLinkLayer(view) {
+  if (view.linksRequested) return;
+  view.linksRequested = true;
+  const doc = state.doc;
+  view.page.getAnnotations({ intent: 'display' }).then(
+    (annotations) => {
+      if (state.doc !== doc) return;
+      const links = annotations.filter((a) => a.subtype === 'Link' && (a.url || a.dest || a.action));
+      if (!links.length) return;
+      const vp = view.page.getViewport({ scale: 1 });
+      const layer = document.createElement('div');
+      layer.className = 'linkLayer';
+      for (const link of links) {
+        const [x1, y1] = vp.convertToViewportPoint(link.rect[0], link.rect[1]);
+        const [x2, y2] = vp.convertToViewportPoint(link.rect[2], link.rect[3]);
+        const a = document.createElement('a');
+        a.style.left = `${(Math.min(x1, x2) / vp.width) * 100}%`;
+        a.style.top = `${(Math.min(y1, y2) / vp.height) * 100}%`;
+        a.style.width = `${(Math.abs(x2 - x1) / vp.width) * 100}%`;
+        a.style.height = `${(Math.abs(y2 - y1) / vp.height) * 100}%`;
+        a.href = '#';
+        if (link.url) {
+          a.title = link.url;
+          a.dataset.url = link.url;
+        } else {
+          a.title = t('linkInternal');
+        }
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          followLink(link);
+        });
+        layer.append(a);
+      }
+      view.el.append(layer);
+    },
+    (err) => console.error(err),
+  );
+}
+
+async function followLink(link) {
+  if (link.url) {
+    openExternalLink(link.url);
+    return;
+  }
+  if (link.action) {
+    const actions = {
+      NextPage: () => goToPage(state.current + 1),
+      PrevPage: () => goToPage(state.current - 1),
+      FirstPage: () => goToPage(1),
+      LastPage: () => goToPage(state.views.length),
+    };
+    actions[link.action]?.();
+    return;
+  }
+  const page = await resolveDestination(link.dest);
+  if (page) goToPage(page);
+}
+
+async function resolveDestination(dest) {
+  const doc = state.doc;
+  if (!doc || !dest) return null;
+  try {
+    const explicit = typeof dest === 'string' ? await doc.getDestination(dest) : dest;
+    if (!Array.isArray(explicit) || !explicit.length) return null;
+    const ref = explicit[0];
+    const index = typeof ref === 'object' && ref !== null ? await doc.getPageIndex(ref) : Number(ref);
+    return Number.isInteger(index) ? index + 1 : null;
+  } catch (err) {
+    console.error(err);
+    return null;
+  }
+}
+
+function openExternalLink(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    showToast(t('linkBlocked'));
+    return;
+  }
+  if (!['http:', 'https:', 'mailto:'].includes(parsed.protocol)) {
+    showToast(t('linkBlocked'));
+    return;
+  }
+  const d = openDialog('dialog-link');
+  $('link-url').textContent = parsed.href;
+  d.returnValue = '';
+  $('link-open').focus();
+  d.addEventListener(
+    'close',
+    () => {
+      if (d.returnValue === 'open') window.kiwi.openExternal(parsed.href);
+    },
+    { once: true },
+  );
 }
 
 function freeFarPages(first, last) {
@@ -329,6 +539,7 @@ function freeFarPages(first, last) {
       v.canvas = null;
     }
     v.renderedScale = 0;
+    removeTextLayer(v);
     v.el.classList.add('is-loading');
     state.rendered.delete(v);
   }
@@ -484,6 +695,9 @@ function buildShortcutsTable() {
     ['scPrev', ['PageUp'], [rtl ? '→' : '←']],
     ['scFirstLast', ['Home'], ['End']],
     ['scGoTo', ['Ctrl', 'G']],
+    ['scGroupText'],
+    ['scCopy', ['Ctrl', 'C']],
+    ['scSelectAll', ['Ctrl', 'A']],
     ['scScroll', [t('mouseWheel')], ['↑'], ['↓'], ['Space']],
     ['scGroupView'],
     ['scZoomIn', ['Ctrl', '+']],
@@ -640,6 +854,8 @@ function bindEvents() {
   });
 
   document.addEventListener('keydown', onKeyDown);
+  bindTextSelection();
+  bindCopy();
   window.kiwi.onOpenFile((filePath) => openPath(filePath));
 }
 
@@ -687,6 +903,11 @@ function onKeyDown(e) {
     if (k === '0' || e.code === 'Numpad0') return handled(), setZoom(1);
     if (k === '1' || e.code === 'Numpad1') return handled(), setZoom('width');
     if (k === '2' || e.code === 'Numpad2') return handled(), setZoom('page');
+    if (k === 'a' && !typing) {
+      handled();
+      selectAllText();
+      return;
+    }
     if (k === 'g') {
       handled();
       el.pageInput.focus();

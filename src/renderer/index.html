@@ -6,6 +6,7 @@
         content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>KIWI PDF Reader</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="pdf-layers.css">
 </head>
 <body>
   <!-- Toolbar -->
@@ -114,6 +115,19 @@
       <div class="dialog-actions">
         <button class="btn btn-primary" value="ok" data-i18n="ok"></button>
         <button class="btn" value="cancel" formnovalidate data-i18n="cancel"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- External link confirmation -->
+  <dialog class="dialog" id="dialog-link">
+    <form method="dialog">
+      <h2 data-i18n="linkTitle"></h2>
+      <p data-i18n="linkBody"></p>
+      <p class="dialog-note link-url" id="link-url" dir="ltr"></p>
+      <div class="dialog-actions">
+        <button class="btn btn-primary" value="open" id="link-open" data-i18n="linkOpen"></button>
+        <button class="btn" value="cancel" data-i18n="cancel"></button>
       </div>
     </form>
   </dialog>

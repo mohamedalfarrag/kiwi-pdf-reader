@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('kiwi', {
   toggleFullscreen: () => ipcRenderer.invoke('window:toggle-fullscreen'),
   answerDefaultApp: (answer) => ipcRenderer.invoke('default-app:answer', answer),
   openDefaultAppsSettings: () => ipcRenderer.invoke('default-app:open-settings'),
+  openExternal: (url) => ipcRenderer.invoke('link:open-external', url),
   // Path of a file dropped onto the window.
   pathForFile: (file) => webUtils.getPathForFile(file),
   onOpenFile: (callback) => ipcRenderer.on('open-file', (_e, filePath) => callback(filePath)),

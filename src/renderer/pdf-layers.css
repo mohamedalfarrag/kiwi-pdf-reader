@@ -1,0 +1,106 @@
+/*
+ * Text and link layers drawn over each rendered PDF page.
+ * The .textLayer rules are adapted from PDF.js (web/pdf_viewer.css),
+ * Copyright Mozilla Foundation, Apache License 2.0.
+ */
+
+:root {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+}
+
+.textLayer {
+  color-scheme: only light;
+  position: absolute;
+  text-align: initial;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  z-index: 0;
+  /* PDF text keeps its own direction whatever the interface language. */
+  direction: ltr;
+
+  :is(span, br) {
+    color: transparent;
+    position: absolute;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+    user-select: text;
+  }
+
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+
+  > :not(.markedContent),
+  .markedContent span:not(.markedContent) {
+    z-index: 1;
+    --font-height: 0;
+    font-size: calc(var(--text-scale-factor) * var(--font-height));
+    --scale-x: 1;
+    --rotate: 0deg;
+    transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+  }
+
+  .markedContent { display: contents; }
+
+  span[role="img"] {
+    user-select: none;
+    cursor: default;
+  }
+
+  ::selection {
+    background: rgba(130, 164, 64, 0.35); /* kiwi green */
+    color: transparent;
+  }
+  br::selection { background: transparent; }
+
+  .endOfContent {
+    display: block;
+    position: absolute;
+    inset: 100% 0 0;
+    z-index: 0;
+    cursor: default;
+    user-select: none;
+  }
+
+  &.selecting .endOfContent { top: 0; }
+}
+
+/* Links sit above the text so they can be clicked. */
+.linkLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.linkLayer a {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.linkLayer a:hover {
+  background: rgba(159, 198, 81, 0.22);
+  box-shadow: 0 0 0 1px rgba(130, 164, 64, 0.6);
+}
+.linkLayer a:focus-visible {
+  outline: 2px solid var(--kiwi-green-dark);
+  outline-offset: 1px;
+}
+
+/* Invisible spaces added between words that the PDF stores apart. */
+.textLayer .kiwi-gap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 0;
+}

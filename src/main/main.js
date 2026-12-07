@@ -82,6 +82,7 @@ function createWindow() {
   mainWindow.webContents.on('will-navigate', (e) => e.preventDefault());
   // The renderer sets the window title (file name) itself through IPC.
   mainWindow.on('page-title-updated', (e) => e.preventDefault());
+  mainWindow.webContents.on('context-menu', (_e, params) => showContextMenu(params));
 
   mainWindow.on('close', () => {
     const maximized = mainWindow.isMaximized();
@@ -172,6 +173,38 @@ ipcMain.handle('default-app:answer', (_e, answer) => {
 });
 
 ipcMain.handle('default-app:open-settings', () => defaultApp.openDefaultAppsSettings());
+
+// Links from inside a PDF. The renderer has already asked the person.
+ipcMain.handle('link:open-external', (_e, url) => {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (!['http:', 'https:', 'mailto:'].includes(parsed.protocol)) return false;
+  return shell.openExternal(parsed.href).then(() => true, () => false);
+});
+
+// Right-click menu with Copy / Select all for PDF text and the page field.
+const CONTEXT_LABELS = {
+  en: { copy: 'Copy', selectAll: 'Select all', cut: 'Cut', paste: 'Paste' },
+  ar: { copy: 'نسخ', selectAll: 'تحديد الكل', cut: 'قص', paste: 'لصق' },
+};
+function showContextMenu(params) {
+  const L = CONTEXT_LABELS[settings.get('language')] || CONTEXT_LABELS.en;
+  const items = [];
+  if (params.isEditable) {
+    items.push({ label: L.cut, role: 'cut', enabled: params.editFlags.canCut });
+    items.push({ label: L.copy, role: 'copy', enabled: params.editFlags.canCopy });
+    items.push({ label: L.paste, role: 'paste', enabled: params.editFlags.canPaste });
+    items.push({ type: 'separator' });
+    items.push({ label: L.selectAll, role: 'selectAll' });
+  } else if (params.selectionText && params.selectionText.trim()) {
+    items.push({ label: L.copy, role: 'copy' });
+  }
+  if (items.length) Menu.buildFromTemplate(items).popup({ window: mainWindow });
+}
 
 // ---------- App lifecycle ----------
 

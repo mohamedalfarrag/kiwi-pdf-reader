@@ -17,6 +17,8 @@
 - Zoom in and out, fit to width, fit to page, or pick a zoom level.
 - Previous / next buttons and a page number field, with the current page and the total page count.
 - Smooth mouse-wheel scrolling through all pages; Ctrl + wheel to zoom.
+- Select and copy text (mouse, `Ctrl+C`, `Ctrl+A`, or right-click > Copy), including Arabic.
+- Clickable links: links inside the document jump to their page; web links open in your browser after you confirm.
 - Keyboard shortcuts for common actions (press **F1** in the app to see them all).
 - Interface in **English** and **Arabic**, with a proper left-to-right and right-to-left layout.
 - Open files from the Open button, by drag and drop, from Explorer's "Open with", or by double-click once KIWI is your default PDF app.
@@ -35,6 +37,8 @@
 | Next / previous page | `PageDown` / `PageUp`, `→` / `←` (mirrored in Arabic) |
 | First / last page | `Home` / `End` |
 | Go to page number | `Ctrl+G` |
+| Copy selected text | `Ctrl+C` |
+| Select all text on the shown pages | `Ctrl+A` |
 | Zoom in / out | `Ctrl++` / `Ctrl+-`, or `Ctrl` + mouse wheel |
 | Actual size (100%) | `Ctrl+0` |
 | Fit width / fit page | `Ctrl+1` / `Ctrl+2` |

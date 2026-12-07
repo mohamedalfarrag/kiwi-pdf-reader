@@ -314,6 +314,7 @@ html[lang="ar"] .dialog h2 { font-weight: 700; }
   font-size: 13.5px;
 }
 html[lang="ar"] .dialog-note { font-size: 14.5px; }
+.link-url { word-break: break-all; text-align: left; user-select: text; font-family: 'Poppins', 'Segoe UI', sans-serif; }
 .dialog-mark { width: 56px; height: 56px; display: block; margin-bottom: 12px; }
 .about-logo { width: 260px; display: block; margin: 0 auto 16px; }
 #dialog-about p { text-align: center; }
