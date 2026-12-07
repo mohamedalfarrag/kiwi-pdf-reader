@@ -334,7 +334,7 @@ ipcMain.handle('link:open-external', (_e, url) => {
 // Right-click menu with Copy / Select all for PDF text and the page field.
 const CONTEXT_LABELS = {
   en: { copy: 'Copy', selectAll: 'Select all', cut: 'Cut', paste: 'Paste' },
-  ar: { copy: 'Ù†Ø³Ø®', selectAll: 'ØªØ­Ø¯ÙŠØ¯ Ø§Ù„ÙƒÙ„', cut: 'Ù‚Øµ', paste: 'Ù„ØµÙ‚' },
+  ar: { copy: 'نسخ', selectAll: 'تحديد الكل', cut: 'قص', paste: 'لصق' },
 };
 function showContextMenu(params) {
   const L = CONTEXT_LABELS[settings.get('language')] || CONTEXT_LABELS.en;
@@ -345,11 +345,25 @@ function showContextMenu(params) {
     items.push({ label: L.paste, role: 'paste', enabled: params.editFlags.canPaste });
     items.push({ type: 'separator' });
     items.push({ label: L.selectAll, role: 'selectAll' });
-  } else if (params.selectionText && params.selectionText.trim()) {
-    items.push({ label: L.copy, role: 'copy' });
+  } else {
+    // On the document, the interface chooses the items (highlight, note, copy).
+    mainWindow.webContents.send('context-menu', { x: params.x, y: params.y });
+    return;
   }
   if (items.length) Menu.buildFromTemplate(items).popup({ window: mainWindow });
 }
+
+// Menu items sent by the interface: { id, label, accelerator } or a separator.
+ipcMain.handle('context-menu:show', (_e, list) => {
+  if (!mainWindow || !Array.isArray(list) || !list.length) return;
+  const items = list.map((it) => {
+    if (it.type === 'separator') return { type: 'separator' };
+    const base = { label: String(it.label), accelerator: it.accelerator || undefined, registerAccelerator: false };
+    if (it.id === 'copy') return { ...base, role: 'copy' };
+    return { ...base, click: () => mainWindow?.webContents.send('context-action', String(it.id)) };
+  });
+  Menu.buildFromTemplate(items).popup({ window: mainWindow });
+});
 
 // ---------- App lifecycle ----------
 

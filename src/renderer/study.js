@@ -315,7 +315,7 @@ export function noteAction() {
   setNoteMode(true);
 }
 
-function hasPageSelection() {
+export function hasPageSelection() {
   const sel = window.getSelection();
   if (!sel || sel.isCollapsed || !sel.rangeCount || !sel.toString().trim()) return false;
   const node = sel.getRangeAt(0).commonAncestorContainer;
@@ -324,6 +324,13 @@ function hasPageSelection() {
 
 export function isNoteMode() {
   return noteMode;
+}
+
+// Right-click > Add a note here.
+export function addNoteAtPoint(clientX, clientY) {
+  const pageEl = document.elementFromPoint(clientX, clientY)?.closest('.pages .page');
+  const view = pageEl && ctx.state.views[Number(pageEl.dataset.page) - 1];
+  if (view) addNoteAt(view, clientX, clientY);
 }
 
 function addNoteAt(view, clientX, clientY) {
@@ -553,13 +560,14 @@ export function initStudy(context) {
 
   el.container.addEventListener('click', onPageClick);
   document.addEventListener('mouseup', (e) => {
-    if (e.target.closest?.('#sel-bar, #annot-pop')) return;
+    if (e.button !== 0 || e.target.closest?.('#sel-bar, #annot-pop')) return;
     setTimeout(showSelectionBar, 0);
   });
   document.addEventListener('keyup', (e) => {
     if (e.shiftKey) showSelectionBar();
   });
   el.container.addEventListener('scroll', hideSelectionBar, { passive: true });
+  document.addEventListener('contextmenu', hideSelectionBar);
   document.addEventListener('mousedown', (e) => {
     if (!e.target.closest?.('#sel-bar')) hideSelectionBar();
     if (!e.target.closest?.('#annot-pop, .note-icon') && popover) closePopover();

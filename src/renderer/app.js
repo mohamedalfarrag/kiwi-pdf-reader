@@ -1251,6 +1251,8 @@ function updateControls() {
   $('btn-save').disabled = !hasDoc || !state.annots.dirty;
   $('menu-save').disabled = !hasDoc || !state.annots.dirty;
   $('menu-save-as').disabled = !hasDoc;
+  for (const id of ['menu-highlight', 'menu-note', 'menu-bookmark']) $(id).disabled = !hasDoc;
+  el.menu.querySelectorAll('[data-panel]').forEach((b) => (b.disabled = !hasDoc));
   updateZoomControls();
 }
 
@@ -1621,7 +1623,59 @@ function bindEvents() {
   bindCopy();
   window.kiwi.onOpenFile((filePath) => openPath(filePath));
   window.kiwi.onConfirmClose(confirmCloseAll);
+  window.kiwi.onContextMenu(showContextMenu);
+  window.kiwi.onContextAction(runContextAction);
+  // Menu commands that work on the selected text keep the selection.
+  el.menu.addEventListener('mousedown', (e) => e.preventDefault());
+  $('menu-highlight').addEventListener('click', () => {
+    closeMenu();
+    study.highlightSelection();
+  });
+  $('menu-note').addEventListener('click', () => {
+    closeMenu();
+    study.noteAction();
+  });
+  $('menu-bookmark').addEventListener('click', () => {
+    closeMenu();
+    toggleBookmark();
+  });
+  el.menu.querySelectorAll('[data-panel]').forEach((b) =>
+    b.addEventListener('click', () => {
+      closeMenu();
+      setSidebarTab(b.dataset.panel);
+      if (el.sidebar.hidden) setSidebar(true);
+    }),
+  );
   $('btn-tab-new').addEventListener('click', chooseAndOpen);
+}
+
+// Right-click on the document: highlight and note commands, then copy.
+let contextPoint = null;
+function showContextMenu(point) {
+  contextPoint = point;
+  const items = [];
+  const onPage = document.elementFromPoint(point.x, point.y)?.closest('.pages .page');
+  const sel = window.getSelection();
+  if (study.hasPageSelection()) {
+    items.push({ id: 'highlight', label: t('highlightSelection'), accelerator: 'H' });
+    items.push({ id: 'note-selection', label: t('highlightWithNote'), accelerator: 'N' });
+    items.push({ type: 'separator' });
+    items.push({ id: 'copy', label: t('copy'), accelerator: 'CmdOrCtrl+C' });
+  } else if (sel && !sel.isCollapsed && sel.toString().trim()) {
+    items.push({ id: 'copy', label: t('copy'), accelerator: 'CmdOrCtrl+C' });
+  } else if (onPage) {
+    items.push({ id: 'note-here', label: t('addNoteHere') });
+    items.push({ type: 'separator' });
+    items.push({ id: 'bookmark', label: t('bookmarkPage'), accelerator: 'CmdOrCtrl+D' });
+  }
+  if (items.length) window.kiwi.showContextMenu(items);
+}
+
+function runContextAction(id) {
+  if (id === 'highlight') study.highlightSelection();
+  else if (id === 'note-selection') study.noteAction();
+  else if (id === 'note-here' && contextPoint) study.addNoteAtPoint(contextPoint.x, contextPoint.y);
+  else if (id === 'bookmark') toggleBookmark();
 }
 
 // In single-page view, scrolling past the end of a page turns it.

@@ -592,3 +592,6 @@ body.note-mode .page .textLayer span { cursor: copy; }
 .notes-list button.is-active { border-color: var(--kiwi-green-dark); box-shadow: 0 0 0 2px var(--kiwi-green-dark); background: var(--surface-2); }
 .notes-quote { font-size: 13px; color: var(--text-muted); unicode-bidi: plaintext; }
 .notes-text { font-size: 14px; white-space: pre-wrap; unicode-bidi: plaintext; }
+/* The main menu holds every command, so it may scroll on small windows. */
+#menu { max-height: calc(100vh - 80px); overflow-y: auto; }
+.menu-section kbd { font-weight: 400; }
