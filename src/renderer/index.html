@@ -13,14 +13,55 @@
   <!-- Toolbar -->
   <header class="toolbar" role="toolbar">
     <div class="toolbar-group brand">
-      <button class="btn btn-icon" id="btn-sidebar" data-i18n-title="sidebar" data-shortcut="F4" aria-pressed="false">
-        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
-      </button>
       <img src="assets/kiwi-mark.png" alt="" class="brand-mark" draggable="false">
       <span class="brand-name">KIWI</span>
+      <div class="menu-wrap">
+        <button class="btn btn-icon" id="btn-menu" data-i18n-title="more" aria-haspopup="true" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="menu" id="menu" role="menu" hidden>
+          <button role="menuitem" id="menu-open"><span data-i18n="menuOpen"></span><kbd>Ctrl+O</kbd></button>
+          <button role="menuitem" id="menu-fullscreen"><span data-i18n="fullscreen"></span><kbd>F11</kbd></button>
+          <button role="menuitem" id="menu-close"><span data-i18n="closeDocument"></span><kbd>Ctrl+W</kbd></button>
+          <hr>
+          <button role="menuitem" id="menu-default"><span data-i18n="setDefault"></span></button>
+          <button role="menuitem" id="menu-shortcuts"><span data-i18n="shortcuts"></span><kbd>F1</kbd></button>
+          <button role="menuitem" id="menu-about"><span data-i18n="about"></span></button>
+        </div>
+      </div>
       <button class="btn btn-primary" id="btn-open" data-i18n-title="open" data-shortcut="Ctrl+O">
         <svg class="icon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
         <span data-i18n="open"></span>
+      </button>
+      <button class="btn btn-icon" id="btn-sidebar" data-i18n-title="sidebar" data-shortcut="F4" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+      </button>
+      <div class="menu-wrap">
+        <button class="btn btn-icon" id="btn-view" data-i18n-title="viewOptions" aria-haspopup="true" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/></svg>
+        </button>
+        <div class="menu view-menu" id="view-menu" role="menu" hidden>
+          <div class="menu-section" data-i18n="pageLayout"></div>
+          <button role="menuitemradio" data-view="continuous"><span data-i18n="viewContinuous"></span></button>
+          <button role="menuitemradio" data-view="single"><span data-i18n="viewSingle"></span></button>
+          <button role="menuitemradio" data-view="spread"><span data-i18n="viewSpread"></span></button>
+          <button role="menuitemcheckbox" id="menu-rtl-book"><span data-i18n="rtlBook"></span></button>
+          <button role="menuitem" id="menu-reading"><span data-i18n="readingMode"></span><kbd>F5</kbd></button>
+          <hr>
+          <div class="menu-section" data-i18n="theme"></div>
+          <button role="menuitemradio" data-theme-choice="kiwi-light"><span data-i18n="themeKiwiLight"></span></button>
+          <button role="menuitemradio" data-theme-choice="kiwi-dark"><span data-i18n="themeKiwiDark"></span></button>
+          <button role="menuitemradio" data-theme-choice="classic-dark"><span data-i18n="themeClassicDark"></span></button>
+          <button role="menuitemradio" data-theme-choice="system"><span data-i18n="themeSystem"></span></button>
+          <hr>
+          <div class="menu-section" data-i18n="pageTone"></div>
+          <button role="menuitemradio" data-tone="normal"><span data-i18n="toneNormal"></span></button>
+          <button role="menuitemradio" data-tone="warm"><span data-i18n="toneWarm"></span></button>
+          <button role="menuitemradio" data-tone="night"><span data-i18n="toneNight"></span></button>
+        </div>
+      </div>
+      <button class="btn btn-icon" id="btn-bookmark" data-i18n-title="bookmarkPage" data-shortcut="Ctrl+D" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24"><path class="icon-bookmark" d="M6 3h12v18l-6-4-6 4z"/></svg>
       </button>
     </div>
 
@@ -61,49 +102,9 @@
     </div>
 
     <div class="toolbar-group end">
-      <button class="btn btn-icon" id="btn-bookmark" data-i18n-title="bookmarkPage" data-shortcut="Ctrl+D" aria-pressed="false">
-        <svg class="icon" viewBox="0 0 24 24"><path class="icon-bookmark" d="M6 3h12v18l-6-4-6 4z"/></svg>
-      </button>
-      <div class="menu-wrap">
-        <button class="btn btn-icon" id="btn-view" data-i18n-title="viewOptions" aria-haspopup="true" aria-expanded="false">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/></svg>
-        </button>
-        <div class="menu view-menu" id="view-menu" role="menu" hidden>
-          <div class="menu-section" data-i18n="pageLayout"></div>
-          <button role="menuitemradio" data-view="continuous"><span data-i18n="viewContinuous"></span></button>
-          <button role="menuitemradio" data-view="single"><span data-i18n="viewSingle"></span></button>
-          <button role="menuitemradio" data-view="spread"><span data-i18n="viewSpread"></span></button>
-          <button role="menuitemcheckbox" id="menu-rtl-book"><span data-i18n="rtlBook"></span></button>
-          <button role="menuitem" id="menu-reading"><span data-i18n="readingMode"></span><kbd>F5</kbd></button>
-          <hr>
-          <div class="menu-section" data-i18n="theme"></div>
-          <button role="menuitemradio" data-theme-choice="kiwi-light"><span data-i18n="themeKiwiLight"></span></button>
-          <button role="menuitemradio" data-theme-choice="kiwi-dark"><span data-i18n="themeKiwiDark"></span></button>
-          <button role="menuitemradio" data-theme-choice="classic-dark"><span data-i18n="themeClassicDark"></span></button>
-          <button role="menuitemradio" data-theme-choice="system"><span data-i18n="themeSystem"></span></button>
-          <hr>
-          <div class="menu-section" data-i18n="pageTone"></div>
-          <button role="menuitemradio" data-tone="normal"><span data-i18n="toneNormal"></span></button>
-          <button role="menuitemradio" data-tone="warm"><span data-i18n="toneWarm"></span></button>
-          <button role="menuitemradio" data-tone="night"><span data-i18n="toneNight"></span></button>
-        </div>
-      </div>
       <button class="btn btn-lang" id="btn-lang" data-i18n-title="switchLanguage" data-shortcut="Ctrl+Shift+L">
         <span data-i18n="otherLanguage"></span>
       </button>
-      <div class="menu-wrap">
-        <button class="btn btn-icon" id="btn-menu" data-i18n-title="more" aria-haspopup="true" aria-expanded="false">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/></svg>
-        </button>
-        <div class="menu" id="menu" role="menu" hidden>
-          <button role="menuitem" id="menu-fullscreen"><span data-i18n="fullscreen"></span><kbd>F11</kbd></button>
-          <button role="menuitem" id="menu-close"><span data-i18n="closeDocument"></span><kbd>Ctrl+W</kbd></button>
-          <hr>
-          <button role="menuitem" id="menu-default"><span data-i18n="setDefault"></span></button>
-          <button role="menuitem" id="menu-shortcuts"><span data-i18n="shortcuts"></span><kbd>F1</kbd></button>
-          <button role="menuitem" id="menu-about"><span data-i18n="about"></span></button>
-        </div>
-      </div>
     </div>
   </header>
 

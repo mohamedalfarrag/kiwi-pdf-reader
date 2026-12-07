@@ -373,3 +373,16 @@ html[data-theme$="dark"] .brand-name { color: var(--kiwi-green-light); }
 .tab-close:hover, .tab-new:hover { background: var(--hover); color: var(--heading); }
 .tab-new { margin-bottom: 4px; font-size: 20px; }
 body.reading .tabbar { display: none; }
+
+/* ===== Toolbar: all commands on the reading-start side ===== */
+/* Menus next to the logo open toward the middle of the window. */
+.toolbar .brand .menu { inset-inline-end: auto; inset-inline-start: 0; }
+.toolbar .brand .brand-name { margin-inline-end: 4px; }
+.toolbar { grid-template-columns: minmax(max-content, 1fr) auto auto 1fr; }
+@media (max-width: 1180px) {
+  .brand-name, #btn-open span { display: none; }
+  .toolbar { gap: 10px; }
+}
+@media (max-width: 940px) {
+  #zoom-select, .brand-mark { display: none; }
+}

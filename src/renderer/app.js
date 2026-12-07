@@ -1394,6 +1394,10 @@ function bindEvents() {
     else if (e.clientY > el.toolbar.offsetHeight + 24 && !anyMenuOpen()) el.toolbar.classList.remove('peek');
   });
   window.addEventListener('beforeunload', () => saveFileState(true));
+  $('menu-open').addEventListener('click', () => {
+    closeMenu();
+    chooseAndOpen();
+  });
   $('menu-fullscreen').addEventListener('click', () => {
     closeMenu();
     window.kiwi.toggleFullscreen();

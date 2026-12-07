@@ -8,6 +8,7 @@ export const STRINGS = {
   en: {
     open: 'Open',
     openPdf: 'Open a PDF file',
+    menuOpen: 'Open a PDF file…',
     openDialogTitle: 'Open a PDF file',
     tagline: 'A simple, fresh way to read your PDF files.',
     dropHint: 'or drag and drop a PDF file anywhere in this window',
@@ -24,7 +25,7 @@ export const STRINGS = {
     fitPage: 'Fit page',
     switchLanguage: 'العربية — switch to Arabic',
     otherLanguage: 'عربي',
-    more: 'More',
+    more: 'Menu',
     fullscreen: 'Full screen',
     closeDocument: 'Close tab',
     closeTab: 'Close tab',
@@ -136,6 +137,7 @@ export const STRINGS = {
   ar: {
     open: 'فتح',
     openPdf: 'افتح ملف PDF',
+    menuOpen: 'فتح ملف PDF…',
     openDialogTitle: 'فتح ملف PDF',
     tagline: 'طريقة بسيطة ومنعشة لقراءة ملفات PDF.',
     dropHint: 'أو اسحب ملف PDF وأفلته في أي مكان داخل هذه النافذة',
@@ -152,7 +154,7 @@ export const STRINGS = {
     fitPage: 'ملاءمة الصفحة',
     switchLanguage: 'English — التبديل إلى الإنجليزية',
     otherLanguage: 'EN',
-    more: 'المزيد',
+    more: 'القائمة',
     fullscreen: 'ملء الشاشة',
     closeDocument: 'إغلاق التبويب',
     closeTab: 'إغلاق التبويب',

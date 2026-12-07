@@ -5,7 +5,7 @@
 //   npx electron scripts/screenshot.js [file.pdf]
 // Environment:
 //   KIWI_SHOT_DIR  folder for the PNG files (default: ./screenshots)
-//   KIWI_STEPS     JSON array of { "name", "js", "wait", "open", "closeWindow" } steps
+//   KIWI_STEPS     JSON array of { "name", "js", "wait", "open", "closeWindow", "size" } steps
 const { app } = require('electron');
 const fs = require('fs');
 const path = require('path');
@@ -25,6 +25,7 @@ app.on('browser-window-created', (_e, win) => {
       // Optional: open another file as if Explorer sent it, or close the window.
       if (step.open) win.webContents.send('open-file', step.open);
       if (step.closeWindow) win.close();
+      if (step.size) win.setSize(step.size[0], step.size[1]);
       try {
         const result = await win.webContents.executeJavaScript(step.js || '0', true);
         if (result !== undefined && result !== 0) console.log(step.name, '=>', JSON.stringify(result));
