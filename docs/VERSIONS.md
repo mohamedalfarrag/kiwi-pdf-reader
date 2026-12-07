@@ -19,7 +19,7 @@ KIWI comes in three named editions: **Lite**, **Reader** and **Study**. Each one
 | Highlight text in four colours, saved inside the PDF | – | – | ✓ |
 | Sticky notes and notes on highlights, saved inside the PDF | – | – | ✓ |
 | Notes list in the sidebar | – | – | ✓ |
-| Download | [KIWI Lite 1.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/lite-v1.0.0) | [KIWI Reader 1.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/reader-v1.0.0) | [KIWI Study 1.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/study-v1.0.0) |
+| Download | [KIWI Lite 1.0.1](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/lite-v1.0.1) | [KIWI Reader 1.0.1](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/reader-v1.0.1) | [KIWI Study 1.0.1](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/study-v1.0.1) |
 
 **Good to know**
 
@@ -65,7 +65,7 @@ Every platform keeps the same KIWI look, Arabic and English interface, and editi
 | تظليل النص بأربعة ألوان وحفظه داخل ملف PDF | – | – | ✓ |
 | الملاحظات اللاصقة والملاحظات على التظليل، محفوظة داخل ملف PDF | – | – | ✓ |
 | قائمة الملاحظات في الشريط الجانبي | – | – | ✓ |
-| التحميل | [KIWI الخفيفة 1.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/lite-v1.0.0) | [KIWI القارئ 1.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/reader-v1.0.0) | [KIWI المذاكرة 1.0](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/study-v1.0.0) |
+| التحميل | [KIWI الخفيفة 1.0.1](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/lite-v1.0.1) | [KIWI القارئ 1.0.1](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/reader-v1.0.1) | [KIWI المذاكرة 1.0.1](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/study-v1.0.1) |
 
 **معلومات مفيدة**
 
