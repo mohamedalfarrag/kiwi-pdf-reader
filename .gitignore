@@ -41,3 +41,7 @@ desktop.ini
 /SVG/
 /Kiwi Pdf reader*.pdf
 /Kiwi Pdf reader*.ai
+
+# Temporary files of design apps (Illustrator, Office)
+~*.tmp
+~$*

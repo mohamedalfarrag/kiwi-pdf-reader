@@ -1,4 +1,6 @@
-## KIWI PDF Reader 1.0 — first release / الإصدار الأول
+## KIWI Lite 1.0 / KIWI الخفيفة 1.0
+
+The lightest KIWI edition: a simple viewer. Each KIWI edition is complete and standalone: **Lite**, **Reader** and **Study**, and each has its own version line. / أخفّ نسخ KIWI: عارض بسيط. كل نسخة من KIWI كاملة ومستقلة (الخفيفة، القارئ، المذاكرة)، ولكل منها إصداراتها.
 
 A simple, lightweight, open-source PDF reader for Windows, in Arabic and English.
 
@@ -11,17 +13,17 @@ A simple, lightweight, open-source PDF reader for Windows, in Arabic and English
 - Drag and drop, and "Open with" from Windows Explorer.
 - On first launch, KIWI offers to become your default PDF app. It never changes the default without your consent.
 
-### Known limitations of this version
-This first version focuses on viewing. It does **not** yet support:
+### Not in this edition
+This edition focuses on viewing. It does **not** support:
 - selecting and copying text,
 - clicking links inside a PDF (internal or web links),
 - highlighting, annotating, filling forms or editing,
 - remembering the last page you read, dark mode, or book-reading features.
 
-Text copying and clickable links are coming in the next update (1.1).
+Text copying, clickable links and book-reading features are in [KIWI Reader](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/reader-v1.0.0); highlighting and notes are in [KIWI Study](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/study-v1.0.0).
 
 ### Install
-Download `KIWI-PDF-Reader-Setup-1.0.0.exe` below and run it. The installer is not code-signed yet, so Windows SmartScreen may warn you: click **More info**, then **Run anyway**.
+Download `KIWI-Lite-Setup-1.0.0.exe` below and run it. The installer is not code-signed yet, so Windows SmartScreen may warn you: click **More info**, then **Run anyway**.
 
 ---
 
@@ -36,14 +38,14 @@ Download `KIWI-PDF-Reader-Setup-1.0.0.exe` below and run it. The installer is no
 - السحب والإفلات، و"فتح باستخدام" من مستكشف ويندوز.
 - عند أول تشغيل يعرض KIWI أن يصبح التطبيق الافتراضي لملفات PDF، ولا يغيّر ذلك أبداً دون موافقتك.
 
-### حدود هذا الإصدار
-يركّز هذا الإصدار الأول على العرض، ولا يدعم بعد:
+### ما ليس في هذه النسخة
+تركّز هذه النسخة على العرض، ولا تدعم:
 - تحديد النص ونسخه،
 - الضغط على الروابط داخل الملف (الداخلية أو الخارجية)،
 - التظليل أو التعليقات أو تعبئة النماذج أو التعديل،
 - تذكّر آخر صفحة قرأتها، أو الوضع الليلي، أو مزايا قراءة الكتب.
 
-نسخ النص والروابط القابلة للضغط قادمة في التحديث التالي 1.1.
+نسخ النص والروابط القابلة للضغط ومزايا قراءة الكتب متاحة في [KIWI القارئ](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/reader-v1.0.0)، والتظليل والملاحظات في [KIWI المذاكرة](https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/study-v1.0.0).
 
 </div>
 

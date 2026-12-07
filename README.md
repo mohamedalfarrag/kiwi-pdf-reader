@@ -61,7 +61,7 @@ Text copying and clickable links are planned for the next update (1.1). See the 
 ## Install (users)
 
 1. Go to the [Releases](../../releases) page.
-2. Download `KIWI-PDF-Reader-Setup-<version>.exe`.
+2. Download `KIWI-Lite-Setup-<version>.exe`.
 3. Run it and follow the steps. No administrator rights are needed for a per-user install.
 
 > The installer is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Click **More info**, then **Run anyway**. See [Code signing](docs/RELEASING.md#code-signing) for how to sign it.
@@ -102,7 +102,7 @@ npm start
 npm run dist
 ```
 
-The installer is written to `dist\KIWI-PDF-Reader-Setup-<version>.exe`. `npm run pack` builds an unpacked app in `dist\win-unpacked\` without an installer, which is faster for testing.
+The installer is written to `dist\KIWI-Lite-Setup-<version>.exe`. `npm run pack` builds an unpacked app in `dist\win-unpacked\` without an installer, which is faster for testing.
 
 ### Troubleshooting
 

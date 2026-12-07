@@ -38,7 +38,7 @@
 ## التثبيت للمستخدمين
 
 1. افتح صفحة [الإصدارات (Releases)](../../releases).
-2. نزّل الملف `KIWI-PDF-Reader-Setup-<version>.exe`.
+2. نزّل الملف `KIWI-Lite-Setup-<version>.exe`.
 3. شغّله واتبع الخطوات. لا يحتاج التثبيت لحساب المستخدم الحالي إلى صلاحيات المسؤول.
 
 > المثبّت غير موقّع رقمياً حالياً، لذلك قد يظهر تحذير "Windows protected your PC". اضغط **More info** ثم **Run anyway**.

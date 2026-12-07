@@ -30,18 +30,18 @@ Releases are built by GitHub Actions. You do not need to build the installer on 
    git push
    ```
 
-3. Create and push a tag with the same version, prefixed with `v`:
+3. Create and push a tag made of the edition (`kiwiEdition` in `package.json`) and the version, for example `study-v1.0.1`:
 
    ```powershell
-   git tag v1.0.1
-   git push origin v1.0.1
+   git tag study-v1.0.1
+   git push origin study-v1.0.1
    ```
 
 4. The **Release** workflow (`.github/workflows/release.yml`) starts. It:
-   - checks that the tag matches the version in `package.json`,
+   - checks that the tag matches the edition and version in `package.json`,
    - builds the Windows installer,
-   - creates a GitHub release named "KIWI PDF Reader v1.0.1" with generated release notes,
-   - attaches `KIWI-PDF-Reader-Setup-1.0.1.exe`.
+   - creates a GitHub release named "KIWI Study 1.0.1" with the notes in `docs/release-notes/study-v1.0.1.md` (or generated notes),
+   - attaches `KIWI-Study-Setup-1.0.1.exe`.
 
 5. Open the release on the **Releases** page, edit the notes if you like (for example, add a short Arabic summary), and share the link.
 
@@ -54,12 +54,12 @@ npm ci
 npm run dist
 ```
 
-Then on GitHub: **Releases > Draft a new release**, choose or create the tag (for example `v1.0.1`), write the notes, drag `dist\KIWI-PDF-Reader-Setup-1.0.1.exe` into the assets area, and click **Publish release**.
+Then on GitHub: **Releases > Draft a new release**, choose or create the tag (for example `study-v1.0.1`), write the notes, drag `dist\KIWI-Study-Setup-1.0.1.exe` into the assets area, and click **Publish release**.
 
 With the GitHub CLI the same thing is:
 
 ```powershell
-gh release create v1.0.1 dist\KIWI-PDF-Reader-Setup-1.0.1.exe --title "KIWI PDF Reader v1.0.1" --generate-notes
+gh release create study-v1.0.1 dist\KIWI-Study-Setup-1.0.1.exe --title "KIWI Study 1.0.1" --generate-notes
 ```
 
 ## Test builds
@@ -80,3 +80,12 @@ The installer is not signed, so Windows SmartScreen warns people the first time 
    ```
 
 electron-builder then signs `KIWI.exe`, the installer and the uninstaller automatically. Never commit a certificate to the repository.
+
+## Editions and maintenance branches
+
+KIWI has three named editions, Lite, Reader and Study (see [VERSIONS.md](VERSIONS.md)). Each has its own version line and branch, so every edition stays downloadable and can still get fixes:
+
+- `main` holds **Study**, the main edition; `release/reader` holds **Reader** and `release/lite` holds **Lite**.
+- To update an edition, commit on its branch (cherry-pick from `main` when the change is already there), bump its version (`1.0.1`, `1.1.0`) and push a tag such as `reader-v1.0.1` from that branch. The release workflow builds it like any other release.
+- Each edition sets `kiwiEdition` in `package.json` (`lite`, `reader`, `study`); the About window shows it next to the version, and the release workflow uses it in the tag and title. Keep **KIWI Study** marked **Latest** on GitHub.
+- Update the table in [VERSIONS.md](VERSIONS.md) and both READMEs when a new edition is added.
