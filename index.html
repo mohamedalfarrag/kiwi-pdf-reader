@@ -16,6 +16,18 @@
   <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
+  <!-- Brand elements: the seed and the sun (the cream heart of the kiwi) -->
+  <svg class="defs" aria-hidden="true" focusable="false">
+    <defs>
+      <path id="sd" d="M107.46,54.35c-.43-2.08-2.28-3.23-4.28-3.28h0c-2,.05-3.84,1.2-4.27,3.28-.79,3.79,1.05,8.2,4.27,10.26h0C106.41,62.55,108.25,58.14,107.46,54.35Z"/>
+      <symbol id="seed" viewBox="98.4 50.9 9.6 13.8"><use href="#sd"/></symbol>
+      <symbol id="seeds8" viewBox="55.18 50.31 96 96">
+        <use href="#sd"/><use href="#sd" transform="rotate(45 103.18 98.31)"/><use href="#sd" transform="rotate(90 103.18 98.31)"/><use href="#sd" transform="rotate(135 103.18 98.31)"/>
+        <use href="#sd" transform="rotate(180 103.18 98.31)"/><use href="#sd" transform="rotate(225 103.18 98.31)"/><use href="#sd" transform="rotate(270 103.18 98.31)"/><use href="#sd" transform="rotate(315 103.18 98.31)"/>
+      </symbol>
+    </defs>
+  </svg>
+
   <header class="top">
     <div class="wrap top-row">
       <a class="brand" href="#top" aria-label="KIWI PDF Reader"><img src="assets/img/kiwi-logo.svg" alt="KIWI PDF Reader" width="150" height="60"></a>
@@ -23,6 +35,7 @@
         <a href="#features" data-t="navFeatures">المزايا</a>
         <a href="#editions" data-t="navEditions">النسخ</a>
         <a href="#install" data-t="navInstall">التثبيت</a>
+        <a href="brand.html" data-t="navBrand">الهوية</a>
         <a href="https://github.com/mohamedalfarrag/kiwi-pdf-reader" rel="noopener">GitHub</a>
       </nav>
       <button class="lang" id="lang" type="button" aria-label="Switch language">English</button>
@@ -30,11 +43,20 @@
   </header>
 
   <main id="top">
+    <!-- Hero -->
     <section class="hero">
+      <div class="hero-bg" aria-hidden="true">
+        <span class="orb orb-1"></span>
+        <span class="orb orb-2"></span>
+        <svg class="seed-drift s1"><use href="#seed"/></svg>
+        <svg class="seed-drift s2"><use href="#seed"/></svg>
+        <svg class="seed-drift s3"><use href="#seed"/></svg>
+        <svg class="seed-drift s4"><use href="#seed"/></svg>
+      </div>
       <div class="wrap hero-grid">
         <div class="hero-text">
-          <p class="eyebrow" data-t="eyebrow">مجاني ومفتوح المصدر · لويندوز</p>
-          <h1 data-t="heroTitle">اقرأ وذاكر ملفات PDF بالعربية والإنجليزية</h1>
+          <p class="pill"><span class="pill-dot"></span><span data-t="eyebrow">مجاني ومفتوح المصدر · لويندوز</span></p>
+          <h1 data-h="heroTitle">اقرأ وذاكر ملفات PDF <mark class="hl">بالعربية</mark> والإنجليزية</h1>
           <p class="lead" data-t="heroLead">KIWI قارئ PDF خفيف وبسيط، يفهم العربية من اليمين لليسار. ظلّل النص واكتب ملاحظاتك، وتُحفظ داخل الملف نفسه فتراها في أي برنامج PDF آخر.</p>
           <div class="cta">
             <a class="btn btn-primary" href="https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/download/study-v1.0.1/KIWI-Study-Setup-1.0.1.exe">
@@ -43,59 +65,133 @@
             </a>
             <a class="btn btn-ghost" href="#editions" data-t="ctaEditions">قارن بين النسخ</a>
           </div>
-          <p class="fine" data-t="ctaFine">ويندوز 10 و11 · 64 بت · بدون حساب أو اشتراك</p>
+          <ul class="facts">
+            <li><strong>10 · 11</strong><span data-t="factWin">ويندوز 64 بت</span></li>
+            <li><strong>0</strong><span data-t="factAds">إعلانات أو حسابات</span></li>
+            <li><strong>MIT</strong><span data-t="factOss">مفتوح المصدر</span></li>
+          </ul>
         </div>
-        <figure class="shot">
-          <img id="shot" src="assets/img/study-ar.webp" width="1600" height="969" alt="KIWI المذاكرة: نص مظلّل وقائمة الملاحظات في الشريط الجانبي">
-        </figure>
+
+        <div class="stage" aria-hidden="false">
+          <div class="slice" aria-hidden="true">
+            <span class="slice-rind"></span>
+            <span class="slice-flesh"></span>
+            <svg class="slice-seeds"><use href="#seeds8"/></svg>
+            <span class="slice-sun"></span>
+          </div>
+          <figure class="shot">
+            <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>KIWI · Study</span></div>
+            <img id="shot" src="assets/img/study-ar.webp" width="1600" height="969" alt="KIWI المذاكرة: نص مظلّل وقائمة الملاحظات في الشريط الجانبي">
+          </figure>
+          <div class="sticky" aria-hidden="true">
+            <b data-t="noteHead">ملاحظة ٢ · الصفحة ١</b>
+            <span data-t="noteBody">فكرة مهمة: لخّصها في دفتر المذاكرة.</span>
+          </div>
+          <div class="swatches" aria-hidden="true">
+            <i style="--c:#FFE24D"></i><i style="--c:#9FC651"></i><i style="--c:#FF8CB4"></i><i style="--c:#78BEFF"></i>
+          </div>
+        </div>
       </div>
     </section>
 
+    <!-- Marquee -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span data-t="mq1">عربي من اليمين لليسار</span><svg><use href="#seed"/></svg>
+        <span data-t="mq2">تظليل بأربعة ألوان</span><svg><use href="#seed"/></svg>
+        <span data-t="mq3">ملاحظات داخل الملف</span><svg><use href="#seed"/></svg>
+        <span data-t="mq4">عرض الكتاب</span><svg><use href="#seed"/></svg>
+        <span data-t="mq5">يعمل دون إنترنت</span><svg><use href="#seed"/></svg>
+        <span data-t="mq6">مجاني للأبد</span><svg><use href="#seed"/></svg>
+        <span data-t="mq1">عربي من اليمين لليسار</span><svg><use href="#seed"/></svg>
+        <span data-t="mq2">تظليل بأربعة ألوان</span><svg><use href="#seed"/></svg>
+        <span data-t="mq3">ملاحظات داخل الملف</span><svg><use href="#seed"/></svg>
+        <span data-t="mq4">عرض الكتاب</span><svg><use href="#seed"/></svg>
+        <span data-t="mq5">يعمل دون إنترنت</span><svg><use href="#seed"/></svg>
+        <span data-t="mq6">مجاني للأبد</span><svg><use href="#seed"/></svg>
+      </div>
+    </div>
+
+    <!-- Features -->
     <section class="features" id="features">
       <div class="wrap">
-        <h2 data-t="featTitle">كل ما تحتاجه للقراءة والمذاكرة</h2>
-        <p class="sub" data-t="featSub">مصمّم لمن يقرأ الكتب والمستندات الطويلة كل يوم، وللطلاب الذين يراجعون دروسهم.</p>
-        <div class="grid">
-          <article class="card">
-            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg></span>
-            <h3 data-t="f1t">تظليل وملاحظات</h3>
-            <p data-t="f1d">ظلّل بأربعة ألوان، وأضف ملاحظة على النص أو في أي موضع من الصفحة. كل الملاحظات مرقّمة في قائمة جانبية.</p>
+        <header class="sec-head reveal">
+          <p class="kicker"><svg><use href="#seed"/></svg><span data-t="k1">٠١ · المزايا</span></p>
+          <h2 data-t="featTitle">كل ما تحتاجه للقراءة والمذاكرة</h2>
+          <p class="sub" data-t="featSub">مصمّم لمن يقرأ الكتب والمستندات الطويلة كل يوم، وللطلاب الذين يراجعون دروسهم.</p>
+        </header>
+
+        <div class="bento">
+          <article class="tile tile-hl reveal">
+            <div class="tile-copy">
+              <h3 data-t="f1t">تظليل وملاحظات</h3>
+              <p data-t="f1d">ظلّل بأربعة ألوان، وأضف ملاحظة على النص أو في أي موضع من الصفحة. كل الملاحظات مرقّمة في قائمة جانبية.</p>
+            </div>
+            <div class="paper" aria-hidden="true">
+              <span class="ln"></span>
+              <span class="ln"><em style="--c:#FFE24D;--w:72%"></em></span>
+              <span class="ln short"></span>
+              <span class="ln"><em style="--c:#9FC651;--w:88%"></em></span>
+              <span class="ln"><em style="--c:#FF8CB4;--w:46%"></em></span>
+              <span class="ln short"></span>
+              <span class="ln"><em style="--c:#78BEFF;--w:64%"></em></span>
+              <span class="pin">2</span>
+            </div>
           </article>
-          <article class="card">
-            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5" /></svg></span>
+
+          <article class="tile tile-file reveal">
+            <img src="assets/img/file-pdf.png" alt="" width="112" height="112">
             <h3 data-t="f2t">محفوظة داخل الملف</h3>
             <p data-t="f2d">يحفظ KIWI التظليل والملاحظات بصيغة التعليقات القياسية، فتظهر أيضاً في Acrobat و Edge و Chrome.</p>
           </article>
-          <article class="card">
-            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h16" /></svg></span>
+
+          <article class="tile tile-ar reveal">
+            <div class="glyphs" aria-hidden="true"><span lang="ar">ع</span><svg viewBox="0 0 40 20"><path d="M4 7h30l-5-5M36 13H6l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span lang="en">A</span></div>
             <h3 data-t="f3t">عربي أصيل</h3>
             <p data-t="f3d">واجهة عربية من اليمين لليسار وأخرى إنجليزية، وتحديد النص العربي ونسخه بدقة، وعرض الكتب العربية بصفحتين من اليمين.</p>
           </article>
-          <article class="card">
-            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6c3-1.5 6-1.5 9 0v13c-3-1.5-6-1.5-9 0zM12 6c3-1.5 6-1.5 9 0v13c-3-1.5-6-1.5-9 0z" /></svg></span>
+
+          <article class="tile tile-read reveal">
+            <div class="pages" aria-hidden="true"><i class="p-white"></i><i class="p-cream"></i><i class="p-night"></i></div>
             <h3 data-t="f4t">قراءة مريحة</h3>
             <p data-t="f4d">عرض صفحتين مثل الكتاب، ووضع القراءة بملء الشاشة، ولون ورق كريمي أو ليلي، ومظهر فاتح أو داكن.</p>
           </article>
-          <article class="card">
-            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h6v14H4zM13 5h7M13 10h7M13 15h5" /></svg></span>
+
+          <article class="tile tile-nav reveal">
+            <div class="tabs" aria-hidden="true"><i class="on">book.pdf</i><i>notes.pdf</i><i>+</i></div>
             <h3 data-t="f5t">تنقّل سريع</h3>
             <p data-t="f5d">تبويبات لعدة ملفات، والفهرس ومصغّرات الصفحات والعلامات المرجعية، ويفتح كل ملف من آخر صفحة قرأتها.</p>
           </article>
-          <article class="card">
-            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" /></svg></span>
-            <h3 data-t="f6t">مجاني وخاص</h3>
-            <p data-t="f6d">مفتوح المصدر بترخيص MIT، يعمل دون إنترنت، بلا حساب ولا إعلانات، ولا يرسل ملفاتك إلى أي مكان.</p>
+
+          <article class="tile tile-free reveal">
+            <div class="tile-copy">
+              <h3 data-t="f6t">مجاني وخاص</h3>
+              <p data-t="f6d">مفتوح المصدر بترخيص MIT، يعمل دون إنترنت، بلا حساب ولا إعلانات، ولا يرسل ملفاتك إلى أي مكان.</p>
+            </div>
+            <div class="sun-badge" aria-hidden="true">
+              <svg class="spin"><use href="#seeds8"/></svg>
+              <span>MIT</span>
+            </div>
           </article>
         </div>
       </div>
     </section>
 
+    <!-- Editions -->
     <section class="editions" id="editions">
       <div class="wrap">
-        <h2 data-t="edTitle">اختر النسخة المناسبة لك</h2>
-        <p class="sub" data-t="edSub">كل نسخة كاملة ومستقلة ولها إصداراتها. المذاكرة هي النسخة الرئيسية، والقارئ والخفيفة أخفّ منها.</p>
+        <header class="sec-head reveal">
+          <p class="kicker"><svg><use href="#seed"/></svg><span data-t="k2">٠٢ · النسخ</span></p>
+          <h2 data-t="edTitle">اختر النسخة المناسبة لك</h2>
+          <p class="sub" data-t="edSub">كل نسخة كاملة ومستقلة ولها إصداراتها. وكلما زادت البذور زادت المزايا: المذاكرة هي النسخة الرئيسية، والقارئ والخفيفة أخفّ منها.</p>
+        </header>
         <div class="eds">
-          <article class="ed">
+          <article class="ed reveal">
+            <svg class="ed-slice" viewBox="55.18 50.31 96 96" aria-hidden="true">
+              <circle class="ed-flesh" cx="103.18" cy="98.31" r="47"/>
+              <circle class="ed-sun" cx="103.18" cy="98.31" r="22"/>
+              <use href="#sd"/><use href="#sd" transform="rotate(180 103.18 98.31)"/>
+            </svg>
             <h3>KIWI <span data-t="eLite">الخفيفة</span> <small>1.0.1</small></h3>
             <p data-t="eLiteFor">لفتح ملفات PDF وعرضها بأبسط شكل.</p>
             <ul>
@@ -105,7 +201,12 @@
             </ul>
             <a class="btn btn-ghost" href="https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/lite-v1.0.1" data-t="get">التفاصيل والتحميل</a>
           </article>
-          <article class="ed">
+          <article class="ed reveal">
+            <svg class="ed-slice" viewBox="55.18 50.31 96 96" aria-hidden="true">
+              <circle class="ed-flesh" cx="103.18" cy="98.31" r="47"/>
+              <circle class="ed-sun" cx="103.18" cy="98.31" r="22"/>
+              <use href="#sd"/><use href="#sd" transform="rotate(90 103.18 98.31)"/><use href="#sd" transform="rotate(180 103.18 98.31)"/><use href="#sd" transform="rotate(270 103.18 98.31)"/>
+            </svg>
             <h3>KIWI <span data-t="eReader">القارئ</span> <small>1.0.1</small></h3>
             <p data-t="eReaderFor">لمن يقرأ الكتب والمستندات الطويلة يومياً.</p>
             <ul>
@@ -116,8 +217,13 @@
             </ul>
             <a class="btn btn-ghost" href="https://github.com/mohamedalfarrag/kiwi-pdf-reader/releases/tag/reader-v1.0.1" data-t="get">التفاصيل والتحميل</a>
           </article>
-          <article class="ed ed-main">
+          <article class="ed ed-main reveal">
             <span class="badge" data-t="main">الرئيسية</span>
+            <svg class="ed-slice" viewBox="55.18 50.31 96 96" aria-hidden="true">
+              <circle class="ed-flesh" cx="103.18" cy="98.31" r="47"/>
+              <circle class="ed-sun" cx="103.18" cy="98.31" r="22"/>
+              <use href="#seeds8" x="55.18" y="50.31" width="96" height="96"/>
+            </svg>
             <h3>KIWI <span data-t="eStudy">المذاكرة</span> <small>1.0.1</small></h3>
             <p data-t="eStudyFor">للطلاب ولكل من يراجع المستندات.</p>
             <ul>
@@ -133,31 +239,60 @@
       </div>
     </section>
 
+    <!-- Install -->
     <section class="install" id="install">
-      <div class="wrap install-grid">
-        <div>
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <p class="kicker"><svg><use href="#seed"/></svg><span data-t="k3">٠٣ · التثبيت</span></p>
           <h2 data-t="inTitle">التثبيت في دقيقة</h2>
-          <ol class="steps">
-            <li><strong data-t="in1t">حمّل المثبّت</strong><span data-t="in1d">اختر النسخة التي تناسبك وحمّل ملف ‎.exe الخاص بها.</span></li>
-            <li><strong data-t="in2t">شغّله</strong><span data-t="in2d">المثبّت غير موقّع رقمياً بعد، فإن ظهر تحذير SmartScreen اضغط More info ثم Run anyway.</span></li>
-            <li><strong data-t="in3t">افتح ملفاتك</strong><span data-t="in3d">يسألك KIWI أول مرة إن كنت تريده برنامجك الافتراضي لملفات PDF، ولا يغيّر ذلك دون موافقتك.</span></li>
-          </ol>
-        </div>
-        <div class="oss">
-          <img src="assets/img/apple-touch-icon.png" alt="" width="72" height="72">
-          <h3 data-t="ossTitle">مفتوح المصدر</h3>
-          <p data-t="ossText">كود KIWI متاح للجميع على GitHub. يمكنك قراءته، واقتراح التحسينات، والإبلاغ عن المشكلات.</p>
-          <a class="btn btn-ghost" href="https://github.com/mohamedalfarrag/kiwi-pdf-reader" data-t="ossBtn">الكود على GitHub</a>
-        </div>
+        </header>
+        <ol class="steps">
+          <li class="reveal">
+            <span class="step-sun" aria-hidden="true"><svg><use href="#seeds8"/></svg><b>1</b></span>
+            <strong data-t="in1t">حمّل المثبّت</strong>
+            <span data-t="in1d">اختر النسخة التي تناسبك وحمّل ملف ‎.exe الخاص بها.</span>
+          </li>
+          <li class="reveal">
+            <span class="step-sun" aria-hidden="true"><svg><use href="#seeds8"/></svg><b>2</b></span>
+            <strong data-t="in2t">شغّله</strong>
+            <span data-t="in2d">المثبّت غير موقّع رقمياً بعد، فإن ظهر تحذير SmartScreen اضغط More info ثم Run anyway.</span>
+          </li>
+          <li class="reveal">
+            <span class="step-sun" aria-hidden="true"><svg><use href="#seeds8"/></svg><b>3</b></span>
+            <strong data-t="in3t">افتح ملفاتك</strong>
+            <span data-t="in3d">يسألك KIWI أول مرة إن كنت تريده برنامجك الافتراضي لملفات PDF، ولا يغيّر ذلك دون موافقتك.</span>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Open source + brand -->
+    <section class="closing">
+      <div class="wrap closing-grid">
+        <article class="oss reveal">
+          <img src="assets/img/kiwi-mark.svg" alt="" width="86" height="87">
+          <div>
+            <h3 data-t="ossTitle">مفتوح المصدر</h3>
+            <p data-t="ossText">كود KIWI متاح للجميع على GitHub. يمكنك قراءته، واقتراح التحسينات، والإبلاغ عن المشكلات.</p>
+            <a class="btn btn-cream" href="https://github.com/mohamedalfarrag/kiwi-pdf-reader" data-t="ossBtn">الكود على GitHub</a>
+          </div>
+        </article>
+        <a class="brand-card reveal" href="brand.html">
+          <span class="chips" aria-hidden="true"><i style="--c:#85603C"></i><i style="--c:#9FC651"></i><i style="--c:#BCD471"></i><i style="--c:#82A440"></i><i style="--c:#F7EFC8"></i><i style="--c:#1C1C1C"></i></span>
+          <h3 data-t="brandTitle">هوية KIWI البصرية</h3>
+          <p data-t="brandText">الشعار والألوان والخطوط والعناصر، وطريقة استخدامها في الأيقونات وملفات PDF وأسماء الملفات.</p>
+          <span class="arrow" data-t="brandBtn">افتح دليل الهوية</span>
+        </a>
       </div>
     </section>
   </main>
 
   <footer class="foot">
     <div class="wrap foot-row">
-      <img src="assets/img/kiwi-logo.svg" alt="KIWI PDF Reader" width="110" height="44">
-      <p><span data-t="made">تطوير محمد فراج</span> · <a href="https://github.com/mohamedalfarrag/kiwi-pdf-reader/blob/main/LICENSE" data-t="license">ترخيص MIT</a></p>
+      <img src="assets/img/kiwi-logo-reversed.svg" alt="KIWI PDF Reader" width="140" height="56">
+      <p><span data-t="made">تطوير محمد فراج</span> · <a href="https://github.com/mohamedalfarrag/kiwi-pdf-reader/blob/main/LICENSE" data-t="license">ترخيص MIT</a> · <a href="brand.html" data-t="navBrand">الهوية</a></p>
     </div>
+    <svg class="foot-seeds" aria-hidden="true"><use href="#seeds8"/></svg>
   </footer>
 
   <script src="assets/site.js"></script>
